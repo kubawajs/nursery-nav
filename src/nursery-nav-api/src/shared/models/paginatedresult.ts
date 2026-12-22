@@ -13,7 +13,7 @@ export default class PaginatedResult<T> {
     @ApiProperty()
     totalPages: number;
 
-    @ApiProperty()
+    @ApiProperty({ description: 'Ids of all matching institutions. Only on the first page of a filtered list, otherwise empty.' })
     ids: number[];
 
     @ApiProperty()

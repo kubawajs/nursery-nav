@@ -1,4 +1,4 @@
-import { Box, Paper, Rating, Stack, Typography } from "@mui/material";
+import { Alert, Box, Paper, Rating, Stack, Typography } from "@mui/material";
 import { Accessible } from "@mui/icons-material";
 
 import InstitutionTypeChip from "../InstitutionTypeChip/InstitutionTypeChip";
@@ -36,6 +36,9 @@ export default function InstitutionDetailsHeader(institution: Institution) {
                 </Typography>
                 <Typography color="text.secondary">{address}</Typography>
             </Stack>
+            {institution.businessActivitySuspended && (
+                <Alert severity="error" sx={{ borderRadius: '16px' }}>Według rejestru ta placówka zawiesiła działalność.</Alert>
+            )}
             {prices.length > 0 ? (
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 2 }}>
                     {prices.map(({ label, price }, index) => (

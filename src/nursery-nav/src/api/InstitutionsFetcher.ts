@@ -20,7 +20,8 @@ export const getInstitutions = async (
     pageNum?: number | null
 ): Promise<getInstitutionsResponse> => {
     const url = `${API_URL}/institutions`;
-    const params = { page: pageNum || undefined, ...Object.fromEntries(searchParams) };
+    // The first page has no number, so the list and the map share its request
+    const params = { ...Object.fromEntries(searchParams), page: pageNum && pageNum > 1 ? pageNum : undefined };
 
     return fetchFromApi<getInstitutionsResponse>(url, params);
 };

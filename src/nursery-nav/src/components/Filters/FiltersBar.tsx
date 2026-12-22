@@ -1,30 +1,26 @@
 import { Badge, Box, IconButton } from "@mui/material";
 import { Close, FilterList } from "@mui/icons-material";
-import { useContext, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useState } from "react";
 
 import Filters from "./Filters";
 import CityQuickFilters from "./CityQuickFilter";
 import NameSearch from "./NameSearch";
-import { InstitutionContext } from "../Layout/Layout";
-import { getCitiesResponse } from "../../api/CitiesFetcher";
+import { useInstitutionParams } from "../../shared/useInstitutionParams";
 
 interface FiltersBarProps {
     defaultVoivodeship?: string;
     defaultCity?: string;
-    citiesResponse?: getCitiesResponse[];
 }
 
-export default function FiltersBar({ defaultVoivodeship, defaultCity, citiesResponse }: FiltersBarProps) {
+export default function FiltersBar({ defaultVoivodeship, defaultCity }: FiltersBarProps) {
     const [isExpanded, setIsExpanded] = useState<boolean>(false);
-    const [searchParams] = useSearchParams();
-    const { institutionIds } = useContext(InstitutionContext);
+    const { params } = useInstitutionParams();
 
-    const activeFilters = ['city', 'voivodeship', 'insType'].filter(name => searchParams.has(name)).length;
+    const activeFilters = ['city', 'voivodeship', 'insType'].filter(name => params.has(name)).length;
 
     useEffect(() => {
         setIsExpanded(false);
-    }, [institutionIds]);
+    }, [params]);
 
     return (
         <Box
@@ -63,7 +59,7 @@ export default function FiltersBar({ defaultVoivodeship, defaultCity, citiesResp
                 </Badge>
             </IconButton>
             <Box sx={{ display: { xs: isExpanded ? 'flex' : 'none', md: 'contents' }, flexDirection: 'column', gap: 1.5, width: '100%' }}>
-                <Filters defaultVoivodeship={defaultVoivodeship} defaultCity={defaultCity} citiesResponse={citiesResponse} />
+                <Filters defaultVoivodeship={defaultVoivodeship} defaultCity={defaultCity} />
                 <Box component="nav" aria-label="Miasta" sx={{ display: { md: 'none' }, color: 'primary.main' }}>
                     <CityQuickFilters />
                 </Box>

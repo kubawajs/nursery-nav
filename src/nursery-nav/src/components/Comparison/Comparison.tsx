@@ -1,14 +1,18 @@
 import { Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useCallback } from "react";
 import { generatePath } from "react-router-dom";
 
 import InstitutionTypeChip from "../InstitutionTypeChip/InstitutionTypeChip";
+import LoadError from "../Layout/LoadError";
+import Loader from "../Layout/Loader";
 import { getInstitutionsDetails } from "../../api/InstitutionsFetcher";
 import { Institution } from "../../shared/nursery.interface";
 import PathConstants from "../../shared/pathConstants";
 import {
-    formatAvailability, formatCity, formatPrice, formatStreet, getBasicPrice, parseDiscounts, parseOpeningHours
+    SUSPENDED_TEXT, formatAvailability, formatCity, formatPrice, formatStreet, getBasicPrice, parseDiscounts, parseOpeningHours
 } from "../../shared/format";
+import { isNotFound } from "../../api/fetcher";
+import { useLoaded } from "../../shared/useLoaded";
 
 export interface ComparisonProps {
     ids: number[];
@@ -23,7 +27,10 @@ function getFoodPrice({ foodPricePerMonth, foodPricePerDay }: Institution): stri
     return foodPricePerDay ? `${formatPrice(foodPricePerDay)} za dzień` : NO_DATA;
 }
 
-function getAvailability({ capacity, kidsEnrolled }: Institution): ReactNode {
+function getAvailability({ capacity, kidsEnrolled, businessActivitySuspended }: Institution): ReactNode {
+    if (businessActivitySuspended) {
+        return <Box component="span" sx={{ fontWeight: 600, color: 'error.main' }}>{SUSPENDED_TEXT}</Box>;
+    }
     if (capacity == null || kidsEnrolled == null) {
         return NO_DATA;
     }
@@ -67,17 +74,17 @@ const rows: { label: string, render: (institution: Institution) => ReactNode }[]
 ];
 
 export default function Comparison({ ids }: ComparisonProps) {
-    const [institutions, setInstitutions] = useState<Institution[]>([]);
     // The page builds a new array on every render, so compare the ids by value
     const idsKey = ids.join(',');
+    const loadInstitutions = useCallback(() => getInstitutionsDetails(idsKey.split(',').map(Number)), [idsKey]);
+    const { data: institutions, error, retry } = useLoaded(loadInstitutions);
 
-    useEffect(() => {
-        const fetchInstitutions = async () => {
-            setInstitutions(await getInstitutionsDetails(idsKey.split(',').map(Number)));
-        };
-
-        fetchInstitutions();
-    }, [idsKey]);
+    if (error) {
+        return isNotFound(error) ? <Typography>Nie znaleziono wybranych placówek.</Typography> : <LoadError onRetry={retry} />;
+    }
+    if (!institutions) {
+        return <Loader />;
+    }
 
     const labelCellStyles = {
         position: { md: 'sticky' },

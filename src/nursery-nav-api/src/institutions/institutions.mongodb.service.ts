@@ -7,11 +7,10 @@ import { InstitutionListItemDto } from "./DTO/institutionListItemDto";
 import { SortParams } from "./params/sortParams";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { Institution } from "../shared/schemas/institution.schema";
-import { Document, Model, Query, Types } from "mongoose";
+import { Model, PipelineStage } from "mongoose";
 import { Cache } from 'cache-manager';
 import { CACHE_MANAGER } from "@nestjs/cache-manager";
 import { ConfigService } from '@nestjs/config';
-import { AppService } from "../app.service";
 
 export interface findAllParams {
     page: number;
@@ -23,6 +22,34 @@ export interface findAllParams {
     priceMin?: number;
     priceMax?: number;
 }
+
+type FilterQuery = Record<string, unknown>;
+
+// Orders names the Polish way and ignores letter case, spaces and punctuation, because many names start with a quote or a space
+const POLISH_ORDER = { locale: 'pl', strength: 2, alternate: 'shifted', numericOrdering: true } as const;
+
+const CITIES_WITH_DISTRICTS = ['warszawa', 'kraków', 'łódź', 'poznań', 'wrocław'];
+
+const LIST_ITEM_PROJECTION = {
+    _id: 0,
+    id: 1,
+    institutionType: 1,
+    name: 1,
+    website: 1,
+    email: 1,
+    phone: 1,
+    basicPricePerMonth: 1,
+    basicPricePerHour: 1,
+    isAdaptedToDisabledChildren: 1,
+    businessActivitySuspended: 1,
+    address: 1,
+    rating: 1,
+    capacity: 1,
+    kidsEnrolled: 1,
+    openingHours: 1,
+} as const;
+
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 @Injectable()
 export class InstitutionsMongoDbService {
@@ -43,73 +70,56 @@ export class InstitutionsMongoDbService {
 
     async findAll(params: findAllParams): Promise<PaginatedResult<InstitutionListItemDto>> {
         this.logger.debug("findAll called");
-        // Change the version when the list item shape changes, so old cached entries are not served
-        const CACHE_KEY = 'institutions:list:v2';
+        const filter = this.buildFilter(params);
+        const sort = Object.values(SortParams).includes(params.sort) ? params.sort : SortParams.NAME_ASC;
+        const page = Math.max(1, Math.floor(Number(params.page)) || 1);
         const size = this.setPageSize(params.size);
 
-        const paginatedResult: PaginatedResult<InstitutionListItemDto> = {
-            items: [],
-            totalItems: 0,
-            pageIndex: 1,
-            pageSize: size,
-            ids: [],
-            totalPages: 1,
-        };
-
-        // Generate cache key with all parameters
-        const cacheKey = `${CACHE_KEY}:${JSON.stringify(params)}`;
+        // Change the version when the list item shape changes, so old cached entries are not served
+        const cacheKey = `institutions:list:v3:${JSON.stringify([this.getFilterKey(params), sort, page, size])}`;
         const cachedResult = await this.cacheManager.get<PaginatedResult<InstitutionListItemDto>>(cacheKey);
-
         if (cachedResult) {
             this.logger.debug("returning cached result");
             return cachedResult;
         }
 
-        // If cache doesn't exist, filter and sort data
-        // Build plain filter and use separate Query instances so we don't reuse the same
-        // Mongoose Query object (executing a Query twice throws an error)
-        const baseFilter = this.buildFilter(params);
-        const baseQuery = this.institutionModel.find(baseFilter);
-        const sortedQuery = this.addQuerySorting(params.sort, baseQuery);
+        // The map needs the ids of all matches, but only once and only when something is filtered out
+        const needsIds = page === 1 && Object.keys(filter).length > 0;
 
-        const page = Math.max(1, Math.floor(Number(params.page)) || 1);
-
-        // Run paged query with projection and lean to get plain JS objects
-        const pagedQuery = sortedQuery
-            .skip((page - 1) * size)
-            .limit(size)
-            .select('id institutionType name website email phone basicPricePerMonth basicPricePerHour isAdaptedToDisabledChildren address rating capacity kidsEnrolled openingHours')
-            .lean();
-
-        // Run count and paged query in parallel to reduce latency
-        const [institutionsArray, totalCount] = await Promise.all([
-            pagedQuery.exec(),
-            this.institutionModel.countDocuments(baseFilter)
+        const [institutions, totalItems, matches] = await Promise.all([
+            this.institutionModel
+                .aggregate<InstitutionDto>([
+                    { $match: filter },
+                    ...this.getSortStages(sort),
+                    { $skip: (page - 1) * size },
+                    { $limit: size },
+                    { $project: LIST_ITEM_PROJECTION },
+                ])
+                .collation(POLISH_ORDER)
+                .exec(),
+            this.institutionModel.countDocuments(filter).collation(POLISH_ORDER),
+            needsIds
+                ? this.institutionModel.find(filter).collation(POLISH_ORDER).select('id -_id').lean().exec()
+                : [],
         ]);
 
-        if (!institutionsArray || institutionsArray.length === 0) {
-            return paginatedResult;
-        }
+        const totalPages = Math.max(1, Math.ceil(totalItems / size));
+        const paginatedResult: PaginatedResult<InstitutionListItemDto> = {
+            items: institutions.map(institution => this.mapToInstutionListItem(institution)),
+            totalItems,
+            pageIndex: Math.min(page, totalPages),
+            pageSize: size,
+            ids: matches.map(({ id }) => id),
+            totalPages,
+        };
 
-        const totalPages = Math.ceil(totalCount / size);
-        paginatedResult.totalPages = totalPages;
-        paginatedResult.pageIndex = this.setPage(page, totalPages);
-        paginatedResult.totalItems = totalCount;
-
-        // Compute ids from the filtered query (single projection) without a separate full query
-        const institutionIds = await this.institutionModel.find(baseFilter).select('id').lean().exec();
-        paginatedResult.ids = institutionIds.map((id) => id.id);
-        paginatedResult.items = institutionsArray.map(inst => this.mapToInstutionListItem(inst as unknown as InstitutionDto));
-
-        // Save to cache with TTL
         this.logger.debug("saving to cache with cache key", cacheKey);
-        // cacheManager in many setups accepts TTL as the third numeric argument; keep current pattern
         await this.cacheManager.set(cacheKey, paginatedResult, this.cacheTTL);
 
         return paginatedResult;
     }
 
-    async getById(id: number): Promise<InstitutionDto> {
+    async getById(id: number): Promise<InstitutionDto | null> {
         const CACHE_KEY = `institution:${id}`;
 
         const cachedInstitution = await this.cacheManager.get<InstitutionDto>(CACHE_KEY);
@@ -119,7 +129,7 @@ export class InstitutionsMongoDbService {
 
         const institution = await this.institutionModel.findOne({ id }).lean().exec();
         if (!institution) {
-            throw new Error(`Institution with id ${id} not found`);
+            return null;
         }
 
         await this.cacheManager.set(CACHE_KEY, institution as InstitutionDto, this.cacheTTL);
@@ -128,7 +138,7 @@ export class InstitutionsMongoDbService {
 
     async getByIds(ids: number[]): Promise<InstitutionDto[]> {
         const CACHE_KEY = `institutions:multiple`;
-        const cacheKey = `${CACHE_KEY}:${ids.sort().join(',')}`;
+        const cacheKey = `${CACHE_KEY}:${[...ids].sort((a, b) => a - b).join(',')}`;
 
         const cachedInstitutions = await this.cacheManager.get<InstitutionDto[]>(cacheKey);
         if (cachedInstitutions) {
@@ -136,8 +146,8 @@ export class InstitutionsMongoDbService {
         }
 
         const institutions = await this.institutionModel.find({ id: { $in: ids } }).lean().exec();
-        if (!institutions || institutions.length === 0) {
-            throw new Error('Institutions not found');
+        if (institutions.length === 0) {
+            return [];
         }
 
         await this.cacheManager.set(cacheKey, institutions as InstitutionDto[], this.cacheTTL);
@@ -146,8 +156,13 @@ export class InstitutionsMongoDbService {
 
     async getInstitutionsAutocomplete(searchQuery: string, size?: number): Promise<InstitutionAutocompleteDto[]> {
         const CACHE_KEY = 'institutions:autocomplete';
+        const search = searchQuery?.trim();
+        if (!search) {
+            return [];
+        }
+
         const adjustedSize = this.setPageSize(size);
-        const cacheKey = `${CACHE_KEY}:${searchQuery}:${adjustedSize}`;
+        const cacheKey = `${CACHE_KEY}:${search.toLowerCase()}:${adjustedSize}`;
 
         const cachedResults = await this.cacheManager.get<InstitutionAutocompleteDto[]>(cacheKey);
         if (cachedResults) {
@@ -155,7 +170,7 @@ export class InstitutionsMongoDbService {
         }
 
         const institutions = await this.institutionModel
-            .find({ name: { '$regex': searchQuery, '$options': 'i' } })
+            .find({ name: { $regex: escapeRegex(search), $options: 'i' } })
             .limit(adjustedSize)
             .select('id name')
             .exec();
@@ -167,13 +182,6 @@ export class InstitutionsMongoDbService {
 
         await this.cacheManager.set(cacheKey, institutionList, this.cacheTTL);
         return institutionList;
-    }
-
-    private setPage(page: number, totalPages: number): number {
-        if (page === undefined || isNaN(page)) {
-            return 1;
-        }
-        return Math.max(1, Math.min(page, totalPages));
     }
 
     private setPageSize(size: number): number {
@@ -194,7 +202,8 @@ export class InstitutionsMongoDbService {
             basicPricePerMonth: institution.basicPricePerMonth,
             basicPricePerHour: institution.basicPricePerHour,
             isAdaptedToDisabledChildren: institution.isAdaptedToDisabledChildren,
-            isAvailable: institution.capacity > institution.kidsEnrolled,
+            isAvailable: !institution.businessActivitySuspended && institution.capacity > institution.kidsEnrolled,
+            businessActivitySuspended: institution.businessActivitySuspended,
             capacity: institution.capacity,
             kidsEnrolled: institution.kidsEnrolled,
             openingHours: institution.openingHours,
@@ -206,63 +215,64 @@ export class InstitutionsMongoDbService {
         };
     }
 
-    private buildFilter(params: findAllParams) {
-        const filter: any = {};
+    private getFilterKey({ city, voivodeship, insType, priceMin, priceMax }: findAllParams) {
+        return [city?.toLowerCase(), voivodeship?.toLowerCase(), insType, priceMin, priceMax].map(value => value || null);
+    }
+
+    private buildFilter(params: findAllParams): FilterQuery {
+        const filter: FilterQuery = {};
 
         if (params.city) {
-            filter['address.city'] = { $regex: params.city, $options: 'i' };
+            filter['address.city'] = { $regex: this.getCityPattern(params.city), $options: 'i' };
         }
         if (params.voivodeship) {
-            filter['address.voivodeship'] = { $regex: params.voivodeship, $options: 'i' };
+            filter['address.voivodeship'] = params.voivodeship;
         }
         if (params.insType?.length > 0) {
-            filter['institutionType'] = { $in: params.insType };
+            filter['institutionType'] = { $in: [params.insType].flat() };
         }
-        if (params.priceMin) {
-            filter['basicPricePerMonth'] = { ...(filter['basicPricePerMonth'] || {}), $gte: params.priceMin };
-        }
-        if (params.priceMax) {
-            filter['basicPricePerMonth'] = { ...(filter['basicPricePerMonth'] || {}), $lte: params.priceMax };
+
+        const priceMin = Number(params.priceMin);
+        const priceMax = Number(params.priceMax);
+        if (priceMin || priceMax) {
+            filter['basicPricePerMonth'] = { ...(priceMin && { $gte: priceMin }), ...(priceMax && { $lte: priceMax }) };
         }
 
         return filter;
     }
 
-    private buildFilteredQuery(params: findAllParams) {
-        let institutionsQuery = this.institutionModel.find();
-
-        if (params.city) {
-            institutionsQuery = institutionsQuery.find({ 'address.city': { $regex: params.city, $options: 'i' } });
-        }
-        if (params.voivodeship) {
-            institutionsQuery = institutionsQuery.find({ 'address.voivodeship': { $regex: params.voivodeship, $options: 'i' } });
-        }
-        if (params.insType?.length > 0) {
-            institutionsQuery = institutionsQuery.find({ institutionType: { $in: params.insType } });
-        }
-        if (params.priceMin) {
-            institutionsQuery = institutionsQuery.find({ basicPricePerMonth: { $gte: params.priceMin } });
-        }
-        if (params.priceMax) {
-            institutionsQuery = institutionsQuery.find({ basicPricePerMonth: { $lte: params.priceMax } });
-        }
-
-        return institutionsQuery;
+    /**
+     * Matches the whole city name and ignores the kind of place that the register often adds after a comma,
+     * so "Miechów" and "Miechów, miasto" find both spellings, but not "Miechów-Charsznica".
+     * The largest cities are registered only by district ("Kraków-Krowodrza, delegatura", "Warszawa - Wola"), so they match those too.
+     */
+    private getCityPattern(city: string): string {
+        const name = city.split(',')[0].trim();
+        const districts = CITIES_WITH_DISTRICTS.includes(name.toLowerCase()) ? '( ?- ?.+)?' : '';
+        return `^${escapeRegex(name)}${districts}(,.*)?$`;
     }
 
-    private addQuerySorting(sort: SortParams, institutionsQuery: Query<(Document<unknown, {}, Institution> & Institution & { _id: Types.ObjectId; })[], Document<unknown, {}, Institution> & Institution & { _id: Types.ObjectId; }, {}, Institution, "find", {}>) {
-        // The id tie-breaker keeps the order stable, so pages don't repeat or skip institutions
-        switch (sort) {
-            case SortParams.PRICE_ASC:
-                return institutionsQuery.sort({ basicPricePerMonth: 1, basicPricePerHour: 1, id: 1 });
-            case SortParams.PRICE_DESC:
-                return institutionsQuery.sort({ basicPricePerMonth: -1, basicPricePerHour: -1, id: 1 });
-            case SortParams.NAME_DESC:
-                return institutionsQuery.sort({ name: -1, id: 1 });
-            case SortParams.NAME_ASC:
-            default:
-                return institutionsQuery.sort({ name: 1, id: 1 });
+    // The id tie-breaker keeps the order stable, so pages don't repeat or skip institutions
+    private getSortStages(sort: SortParams): PipelineStage.FacetPipelineStage[] {
+        if (sort === SortParams.NAME_ASC || sort === SortParams.NAME_DESC) {
+            return [{ $sort: { name: sort === SortParams.NAME_ASC ? 1 : -1, id: 1 } }];
         }
+
+        // Monthly prices come first, then hourly ones, then institutions without a price, in both directions
+        const direction = sort === SortParams.PRICE_ASC ? 1 : -1;
+        const priceGroup = {
+            $switch: {
+                branches: [
+                    { case: { $gt: ['$basicPricePerMonth', 0] }, then: 0 },
+                    { case: { $gt: ['$basicPricePerHour', 0] }, then: 1 },
+                ],
+                default: 2,
+            }
+        };
+        return [
+            { $set: { priceGroup } },
+            { $sort: { priceGroup: 1, basicPricePerMonth: direction, basicPricePerHour: direction, id: 1 } },
+        ];
     }
 
     private async verifyRedisConnection() {

@@ -1,83 +1,129 @@
 import { Box, Button, MenuItem, Select, SelectChangeEvent, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { MapOutlined } from '@mui/icons-material';
-import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { Link as RouterLink, generatePath, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link as RouterLink, useNavigationType, useSearchParams } from 'react-router-dom';
 import InfiniteScroll from 'react-infinite-scroller';
 
 import ComparisonBar from './ComparisonBar';
 import { ListComponentItem } from './ListComponentItem';
-import { InstitutionContext } from '../Layout/Layout';
+import LoadError from '../Layout/LoadError';
 import { getInstitutions } from '../../api/InstitutionsFetcher';
 import { InstitutionListItem } from '../../shared/nursery.interface';
 import PathConstants from '../../shared/pathConstants';
 import { pluralize } from '../../shared/format';
+import { useInstitutionParams } from '../../shared/useInstitutionParams';
 import { SCROLL_PANEL_ID } from '../Layout/SplitView';
 
-interface ListComponentProps {
-	defaultVoivodeship?: string;
-	defaultCity?: string;
+interface LoadedList {
+	items: InstitutionListItem[];
+	pages: number;
+	totalPages: number;
+	totalItems: number;
 }
 
-export default function ListComponent({ defaultVoivodeship, defaultCity }: ListComponentProps) {
-	const { setInstitutionIds } = useContext(InstitutionContext);
-	const [searchParams, setSearchParams] = useSearchParams();
+// How far each list was scrolled, so going back from a details page returns to the same place
+const positions = new Map<string, { pages: number, scrollTop: number }>();
 
-	const [institutions, setInstitutions] = useState<InstitutionListItem[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [pageNum, setPageNum] = useState(2);
-	const [totalPages, setTotalPages] = useState(1);
-	const [totalItems, setTotalItems] = useState(0);
+export default function ListComponent() {
+	const { params } = useInstitutionParams();
+	const paramsKey = params.toString();
+	const [, setSearchParams] = useSearchParams();
+	const isGoingBack = useNavigationType() === 'POP';
 	const isDesktop = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true });
 
-	if (defaultVoivodeship) {
-		searchParams.set('voivodeship', defaultVoivodeship);
-	}
+	const [list, setList] = useState<LoadedList | null>(null);
+	const [isLoading, setIsLoading] = useState(true);
+	const [hasError, setHasError] = useState(false);
+	const [attempt, setAttempt] = useState(0);
+	const loadedPages = useRef(1);
+	const scrollTopToRestore = useRef<number | null>(null);
+	// Grows with each new list, so that answers to earlier requests can be ignored
+	const listVersion = useRef(0);
 
-	if (defaultCity) {
-		searchParams.set('city', defaultCity);
-	}
+	const getScroller = useCallback(
+		() => isDesktop ? document.getElementById(SCROLL_PANEL_ID) : document.scrollingElement,
+		[isDesktop]
+	);
 
-	const fetchInstitutions = useCallback(async () => {
-		if (loading || pageNum > totalPages) return;
+	useEffect(() => {
+		const version = ++listVersion.current;
+		const position = isGoingBack ? positions.get(paramsKey) : undefined;
+		const pages = position?.pages ?? 1;
 
-		setLoading(true);
-		const data = await getInstitutions(searchParams, pageNum);
-		setInstitutions((prevInstitutions) => [...prevInstitutions, ...data.items]);
-		setPageNum((prevPageNum) => prevPageNum + 1);
-		setLoading(false);
-	}, [pageNum, loading, totalPages, searchParams]);
+		const loadList = async () => {
+			setIsLoading(true);
+			setHasError(false);
+			try {
+				const results = await Promise.all(Array.from({ length: pages }, (_, index) => getInstitutions(params, index + 1)));
+				if (version !== listVersion.current) return;
+				scrollTopToRestore.current = position?.scrollTop ?? 0;
+				setList({
+					items: results.flatMap(({ items }) => items),
+					pages,
+					totalPages: results[0].totalPages,
+					totalItems: results[0].totalItems,
+				});
+			} catch (error) {
+				if (version !== listVersion.current) return;
+				console.error(error);
+				setList(null);
+				setHasError(true);
+			}
+			setIsLoading(false);
+		};
 
-	const institutionItems = useMemo(() => (Array.isArray(institutions) ? institutions : []).map((institution) => (
+		loadList();
+		return () => { listVersion.current++; };
+		// The navigation type matters only at the moment the list changes
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [paramsKey, attempt]);
+
+	const loadNextPage = async () => {
+		if (!list || isLoading) return;
+
+		const version = listVersion.current;
+		const nextPage = list.pages + 1;
+		setIsLoading(true);
+		setHasError(false);
+		try {
+			const { items } = await getInstitutions(params, nextPage);
+			if (version !== listVersion.current) return;
+			setList({ ...list, items: [...list.items, ...items], pages: nextPage });
+		} catch (error) {
+			if (version !== listVersion.current) return;
+			console.error(error);
+			setHasError(true);
+		}
+		setIsLoading(false);
+	};
+
+	useLayoutEffect(() => {
+		loadedPages.current = list?.pages ?? 1;
+		if (scrollTopToRestore.current !== null) {
+			getScroller()?.scrollTo({ top: scrollTopToRestore.current });
+			scrollTopToRestore.current = null;
+		}
+	}, [list, getScroller]);
+
+	useLayoutEffect(() => () => {
+		positions.set(paramsKey, { pages: loadedPages.current, scrollTop: getScroller()?.scrollTop ?? 0 });
+	}, [paramsKey, getScroller]);
+
+	const institutionItems = useMemo(() => list?.items.map((institution) => (
 		<Box component="li" key={institution.id}>
 			<ListComponentItem institution={institution} />
 		</Box>
-	)), [institutions]);
+	)), [list]);
 
-	useEffect(() => {
-		const getData = async () => {
-			setLoading(true);
-			try {
-				const data = await getInstitutions(searchParams);
-				setInstitutions(data.items);
-				setPageNum(2);
-				setTotalItems(data.totalItems);
-				setTotalPages(data.totalPages);
-				// Defensive: ensure ids is always an array
-				setInstitutionIds(Array.isArray(data.ids) ? data.ids : []);
-			} catch (error) {
-				console.error(error);
-			}
-			setLoading(false);
-		};
+	const handleSortChange = (event: SelectChangeEvent<string>) => {
+		setSearchParams((searchParams) => {
+			searchParams.set('sort', event.target.value);
+			return searchParams;
+		});
+	};
 
-		getData();
-	}, [searchParams, setInstitutionIds]);
-
-	const handleChange = useCallback((event: SelectChangeEvent<string>) => {
-		searchParams.set('sort', event.target.value);
-		setSearchParams(searchParams);
-	}, [searchParams, setSearchParams]);
+	const totalItems = list?.totalItems ?? 0;
 
 	return (
 		<Box sx={{ px: { xs: 2, md: 3 }, pt: 2 }}>
@@ -90,8 +136,8 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 					variant="standard"
 					disableUnderline
 					inputProps={{ 'aria-label': 'Sortowanie' }}
-					value={searchParams.get('sort') || 'name-asc'}
-					onChange={handleChange}
+					value={params.get('sort') || 'name-asc'}
+					onChange={handleSortChange}
 					sx={{ color: 'primary.main', fontWeight: 600, fontSize: '0.875rem' }}
 				>
 					<MenuItem value="name-asc">Nazwa rosnąco</MenuItem>
@@ -105,8 +151,8 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 				key={isDesktop ? 'desktop' : 'mobile'}
 				element="div"
 				pageStart={0}
-				loadMore={fetchInstitutions}
-				hasMore={pageNum <= totalPages}
+				loadMore={loadNextPage}
+				hasMore={!!list && !isLoading && !hasError && list.pages < list.totalPages}
 				useWindow={!isDesktop}
 				getScrollParent={isDesktop ? () => document.getElementById(SCROLL_PANEL_ID) : undefined}
 			>
@@ -114,18 +160,19 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 					{institutionItems}
 				</Stack>
 			</InfiniteScroll>
-			{loading && (
-				<Stack gap={1.75} pt={institutions.length > 0 ? 1.75 : 0} aria-label="Ładowanie">
+			{isLoading && (
+				<Stack gap={1.75} pt={list ? 1.75 : 0} aria-label="Ładowanie">
 					{[0, 1, 2, 3].map((index) => <Skeleton key={index} variant="rounded" height={172} sx={{ borderRadius: '16px' }} />)}
 				</Stack>
 			)}
-			{institutions.length === 0 && !loading && (
+			{hasError && <LoadError onRetry={list ? loadNextPage : () => setAttempt(attempt + 1)} />}
+			{list?.items.length === 0 && !isLoading && (
 				<Typography py={2}>Brak wyników. Zmień filtry, aby zobaczyć inne placówki.</Typography>
 			)}
 			<Stack gap={1.5} sx={{ position: 'sticky', bottom: 0, pt: 1.75, pb: 2, pointerEvents: 'none', '& > *': { pointerEvents: 'auto' } }}>
 				<Button
 					component={RouterLink}
-					to={generatePath(PathConstants.MAP)}
+					to={{ pathname: PathConstants.MAP, search: paramsKey }}
 					startIcon={<MapOutlined />}
 					sx={{
 						display: { md: 'none' },

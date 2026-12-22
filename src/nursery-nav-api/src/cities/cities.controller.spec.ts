@@ -16,7 +16,6 @@ describe('CitiesController (e2e)', () => {
   let app: INestApplication;
   let moduleRef: TestingModule;
   let mongod: MongoMemoryServer;
-  let citiesService: CitiesMongoDbService;
   let cacheManager: Cache;
   let cityModel: Model<City>;
 
@@ -55,7 +54,6 @@ describe('CitiesController (e2e)', () => {
     app = moduleRef.createNestApplication();
     await app.init();
 
-    citiesService = moduleRef.get<CitiesMongoDbService>(CitiesMongoDbService);
     cacheManager = moduleRef.get<Cache>(CACHE_MANAGER);
     cityModel = moduleRef.get<Model<City>>(getModelToken(City.name));
   });
@@ -104,7 +102,7 @@ describe('CitiesController (e2e)', () => {
     });
 
     it('should use cache on subsequent requests', async () => {
-      const findAllSpy = jest.spyOn(citiesService, 'findAll');
+      const findSpy = jest.spyOn(cityModel, 'find');
       await cityModel.create(mockCities);
 
       // First request - should hit database
@@ -117,7 +115,7 @@ describe('CitiesController (e2e)', () => {
         .get('/cities')
         .expect(200);
 
-      expect(findAllSpy).toHaveBeenCalledTimes(1);
+      expect(findSpy).toHaveBeenCalledTimes(1);
       expect(secondResponse.body).toEqual(firstResponse.body);
     });
 
@@ -142,7 +140,7 @@ describe('CitiesController (e2e)', () => {
     // Separate describe block for cache-specific tests
     describe('cache behavior', () => {
       it('should refresh cache after manual invalidation', async () => {
-        const findAllSpy = jest.spyOn(citiesService, 'findAll');
+        const findSpy = jest.spyOn(cityModel, 'find');
         await cityModel.create(mockCities);
 
         // First request
@@ -158,8 +156,8 @@ describe('CitiesController (e2e)', () => {
           .get('/cities')
           .expect(200);
 
-        // Service should be called twice: once for initial request, once after cache clear
-        expect(findAllSpy).toHaveBeenCalledTimes(2);
+        // The database should be queried twice: once for initial request, once after cache clear
+        expect(findSpy).toHaveBeenCalledTimes(2);
       });
     });
   });

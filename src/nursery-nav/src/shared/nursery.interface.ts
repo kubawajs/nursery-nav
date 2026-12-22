@@ -32,6 +32,7 @@ export interface InstitutionListItem {
 	basicPricePerMonth: number;
 	isAdaptedToDisabledChildren: boolean;
 	isAvailable: boolean;
+	businessActivitySuspended?: boolean | null;
 	capacity?: number | null;
 	kidsEnrolled?: number | null;
 	openingHours?: string | null;

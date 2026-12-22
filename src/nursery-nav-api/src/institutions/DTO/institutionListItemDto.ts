@@ -33,6 +33,9 @@ export class InstitutionListItemDto {
     isAvailable: boolean;
 
     @ApiProperty()
+    businessActivitySuspended: boolean;
+
+    @ApiProperty()
     capacity: number;
 
     @ApiProperty()

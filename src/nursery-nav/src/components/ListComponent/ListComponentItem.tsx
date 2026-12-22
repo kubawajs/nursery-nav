@@ -6,15 +6,25 @@ import InstitutionTypeChip from '../InstitutionTypeChip/InstitutionTypeChip';
 import { InstitutionListItem } from '../../shared/nursery.interface';
 import PathConstants from '../../shared/pathConstants';
 import {
-    formatAvailability, formatCity, formatStreet, getBasicPrice, getWebsiteUrl, parseOpeningHours, splitPhones
+    SUSPENDED_TEXT, formatAvailability, formatCity, formatStreet, getBasicPrice, getWebsiteUrl, parseOpeningHours, splitPhones
 } from '../../shared/format';
 import { MAX_COMPARED_ITEMS, useComparison } from '../../shared/useComparison';
 
-function getAvailabilityText({ capacity, kidsEnrolled, isAvailable }: InstitutionListItem): string {
+function getAvailabilityText({ capacity, kidsEnrolled, isAvailable, businessActivitySuspended }: InstitutionListItem): string {
+    if (businessActivitySuspended) {
+        return SUSPENDED_TEXT;
+    }
     if (capacity == null || kidsEnrolled == null) {
         return isAvailable ? 'Są wolne miejsca' : 'Brak wolnych miejsc';
     }
     return formatAvailability(capacity - kidsEnrolled);
+}
+
+function getAvailabilityColor({ isAvailable, businessActivitySuspended }: InstitutionListItem): string {
+    if (businessActivitySuspended) {
+        return 'error.main';
+    }
+    return isAvailable ? 'success.main' : 'text.secondary';
 }
 
 export function ListComponentItem({ institution }: { institution: InstitutionListItem }) {
@@ -64,7 +74,7 @@ export function ListComponentItem({ institution }: { institution: InstitutionLis
             </Stack>
             <Stack direction="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" gap={1}>
                 <Stack direction="row" flexWrap="wrap" alignItems="center" columnGap={2} rowGap={0.5}>
-                    <Typography variant="body2" fontWeight={600} color={institution.isAvailable ? 'success.main' : 'text.secondary'}>
+                    <Typography variant="body2" fontWeight={600} color={getAvailabilityColor(institution)}>
                         {getAvailabilityText(institution)}
                     </Typography>
                     {openingHours.length === 1 && (
