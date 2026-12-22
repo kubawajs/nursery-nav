@@ -1,9 +1,11 @@
 import { Language, MailOutline, PhoneOutlined } from "@mui/icons-material";
 import { Button, Stack } from "@mui/material";
 import { Institution } from "../../shared/nursery.interface";
-import { getWebsiteUrl, splitPhones } from "../../shared/format";
+import { getWebsite, splitPhones } from "../../shared/format";
 
-export default function InstitutionDetailsLinks({ phone, email, website }: Institution) {
+export default function InstitutionDetailsLinks({ phone, email, ...institution }: Institution) {
+    const website = getWebsite(institution.website);
+
     return (
         <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
             {email && (
@@ -18,7 +20,7 @@ export default function InstitutionDetailsLinks({ phone, email, website }: Insti
                 <Button href={`mailto:${email}`} startIcon={<MailOutline />} sx={{ overflowWrap: 'anywhere' }}>{email}</Button>
             )}
             {website && (
-                <Button href={getWebsiteUrl(website)} startIcon={<Language />} sx={{ overflowWrap: 'anywhere' }}>{website}</Button>
+                <Button href={website.url} startIcon={<Language />} sx={{ overflowWrap: 'anywhere' }}>{website.label}</Button>
             )}
         </Stack>
     );

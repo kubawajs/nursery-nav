@@ -23,7 +23,7 @@ export default function MapPage() {
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} url={window.location.href} />
+            <Metadata title={title} description={description} image={image} />
             <SplitView
                 top={<FiltersBar />}
                 content={<ListComponent />}

@@ -1,5 +1,5 @@
 import { Button, Paper, Stack, Typography } from '@mui/material';
-import { generatePath } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 
 import PathConstants from '../../shared/pathConstants';
 import { MAX_COMPARED_ITEMS, useComparison } from '../../shared/useComparison';
@@ -31,7 +31,8 @@ export default function ComparisonBar() {
             <Stack direction="row" gap={0.5}>
                 <Button color="inherit" onClick={clear} aria-label="Wyczyść porównanie">Wyczyść</Button>
                 <Button
-                    href={`${generatePath(PathConstants.COMPARISON)}?ids=${comparedIds.join(',')}`}
+                    component={RouterLink}
+                    to={{ pathname: PathConstants.COMPARISON, search: `ids=${comparedIds.join(',')}` }}
                     sx={{ bgcolor: 'common.white', color: 'text.primary', '&:hover': { bgcolor: 'primary.light' } }}
                 >
                     Porównaj

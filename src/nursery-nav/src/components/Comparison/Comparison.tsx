@@ -1,6 +1,6 @@
 import { Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
 import { ReactNode, useCallback } from "react";
-import { generatePath } from "react-router-dom";
+import { Link as RouterLink, generatePath } from "react-router-dom";
 
 import InstitutionTypeChip from "../InstitutionTypeChip/InstitutionTypeChip";
 import LoadError from "../Layout/LoadError";
@@ -134,7 +134,7 @@ export default function Comparison({ ids }: ComparisonProps) {
                         <TableCell sx={labelCellStyles} />
                         {institutions.map((institution) => (
                             <TableCell key={institution.id}>
-                                <Button variant="contained" href={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(institution.id) })}>Zobacz więcej</Button>
+                                <Button variant="contained" component={RouterLink} to={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(institution.id) })}>Zobacz więcej</Button>
                             </TableCell>
                         ))}
                     </TableRow>

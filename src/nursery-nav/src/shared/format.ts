@@ -117,6 +117,14 @@ export function splitPhones(phone?: string | null): string[] {
     return (phone ?? '').split(/[,;]/).map(number => number.trim()).filter(Boolean);
 }
 
-export function getWebsiteUrl(website: string): string {
-    return website.startsWith('http') ? website : `http://${website}`;
+const WEBSITE = /^(https?:\/\/)?(www\.)?([^\s/@:.,]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$/i;
+
+// The register also has "brak", e-mail and street addresses in this field, and sometimes several websites
+export function getWebsite(website?: string | null): { url: string, label: string } | null {
+    const label = website?.trim().split(/[\s,;]+/)[0] ?? '';
+    // "www.name" alone has no domain ending
+    if (!WEBSITE.test(label) || /^(https?:\/\/)?www\.[^./]+$/i.test(label)) {
+        return null;
+    }
+    return { url: /^https?:/i.test(label) ? label : `http://${label}`, label };
 }
