@@ -72,7 +72,7 @@ export default function Filters({ defaultVoivodeship, defaultCity, isMobile, cit
 
     const goToDetails = (_event: any, value: InstitutionAutocomplete | null) => {
         if (value) {
-            navigate(generatePath(PathConstants.INSTITUTION_DETAILS, { id: value.id }));
+            navigate(generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(value.id) }));
         }
     }
 

@@ -41,13 +41,17 @@ export function ListComponentItem(props: ListComponentItemProps) {
             itemsToCompare.push(id);
         }
         localStorage.setItem('itemsToCompare', JSON.stringify(itemsToCompare));
+        window.dispatchEvent(new Event('storage'));
     }
 
     useEffect(() => {
-        window.addEventListener('storage', () => {
-            const itemsToCompare = JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[];
-            setCompareItems(itemsToCompare)
-        });
+        const syncCompareItems = () => {
+            setCompareItems(JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[]);
+        };
+
+        syncCompareItems();
+        window.addEventListener('storage', syncCompareItems);
+        return () => window.removeEventListener('storage', syncCompareItems);
     }, []);
 
     useEffect(() => {
@@ -89,7 +93,7 @@ export function ListComponentItem(props: ListComponentItemProps) {
                                 </Typography>
                             </Box>
                             <Box display='flex' justifyContent='space-between' alignItems='center' >
-                                <Link component={RouterLink} to={generatePath(PathConstants.INSTITUTION_DETAILS, { id: props.id })} sx={{ textDecoration: 'none' }}>
+                                <Link component={RouterLink} to={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(props.id) })} sx={{ textDecoration: 'none' }}>
                                     <Typography variant="h2" typography={{ xs: 'h5', md: 'h4' }} color='text.primary' paddingBottom={2}>
                                         {props.name}
                                     </Typography>

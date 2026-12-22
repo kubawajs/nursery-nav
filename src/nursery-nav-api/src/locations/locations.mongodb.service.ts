@@ -19,7 +19,7 @@ export class LocationsMongoDbService {
         // make ConfigService optional so tests that don't import ConfigModule won't fail
         @Optional() private configService?: ConfigService
     ) {
-        this.cacheTTL = this.configService?.get<number>('CACHE_TTL') || 3600;
+        this.cacheTTL = Number(this.configService?.get<string>('CACHE_TTL')) || 3600;
         if (this.configService) {
             this.verifyRedisConnection();
         }
@@ -87,7 +87,7 @@ export class LocationsMongoDbService {
 
     private async verifyRedisConnection() {
         try {
-            await this.cacheManager.set('test:locations', 'test', 10);
+            await this.cacheManager.set('test:locations', 'test', 1000);
             const testResult = await this.cacheManager.get('test:locations');
             this.logger.log(`Redis connection test: ${testResult === 'test' ? 'successful' : 'failed'}`);
         } catch (error) {

@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { CacheModule } from '@nestjs/cache-manager';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { redisStore } from 'cache-manager-redis-yet';
+import KeyvRedis from '@keyv/redis';
 
 @Global()
 @Module({
@@ -10,15 +10,12 @@ import { redisStore } from 'cache-manager-redis-yet';
             imports: [ConfigModule],
             useFactory: async (configService: ConfigService) => {
                 const redisUrl = configService.get<string>('REDIS_URL');
-                const ttl = configService.get<number>('CACHE_TTL');
+                const ttl = Number(configService.get<string>('CACHE_TTL')) || undefined;
 
                 if (redisUrl) {
-                    // Use Redis store when REDIS_URL is present
+                    // Use Redis store when REDIS_URL is present. The timeout lets requests continue if Redis is unreachable
                     return {
-                        store: await redisStore({
-                            url: redisUrl,
-                            ttl,
-                        }),
+                        stores: [new KeyvRedis(redisUrl, { connectionTimeout: 2000, throwOnConnectError: false })],
                         ttl,
                     };
                 }
