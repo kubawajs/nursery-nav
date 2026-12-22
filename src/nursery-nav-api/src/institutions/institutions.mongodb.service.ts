@@ -71,7 +71,7 @@ export class InstitutionsMongoDbService {
         const baseQuery = this.institutionModel.find(baseFilter);
         const sortedQuery = this.addQuerySorting(params.sort, baseQuery);
 
-        const page = this.setPage(params.page, 1);
+        const page = Math.max(1, Math.floor(Number(params.page)) || 1);
 
         // Run paged query with projection and lean to get plain JS objects
         const pagedQuery = sortedQuery
@@ -244,16 +244,17 @@ export class InstitutionsMongoDbService {
     }
 
     private addQuerySorting(sort: SortParams, institutionsQuery: Query<(Document<unknown, {}, Institution> & Institution & { _id: Types.ObjectId; })[], Document<unknown, {}, Institution> & Institution & { _id: Types.ObjectId; }, {}, Institution, "find", {}>) {
+        // The id tie-breaker keeps the order stable, so pages don't repeat or skip institutions
         switch (sort) {
             case SortParams.PRICE_ASC:
-                return institutionsQuery.sort({ basicPricePerMonth: 1, basicPricePerHour: 1 });
+                return institutionsQuery.sort({ basicPricePerMonth: 1, basicPricePerHour: 1, id: 1 });
             case SortParams.PRICE_DESC:
-                return institutionsQuery.sort({ basicPricePerMonth: -1, basicPricePerHour: -1 });
+                return institutionsQuery.sort({ basicPricePerMonth: -1, basicPricePerHour: -1, id: 1 });
             case SortParams.NAME_DESC:
-                return institutionsQuery.sort({ name: -1 });
+                return institutionsQuery.sort({ name: -1, id: 1 });
             case SortParams.NAME_ASC:
             default:
-                return institutionsQuery.sort({ name: 1 });
+                return institutionsQuery.sort({ name: 1, id: 1 });
         }
     }
 

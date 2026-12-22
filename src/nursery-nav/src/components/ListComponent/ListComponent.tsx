@@ -72,6 +72,7 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 			try {
 				const data = await getInstitutions(searchParams);
 				setInstitutions(data.items);
+				setPageNum(2);
 				setTotalItems(data.totalItems);
 				setTotalPages(data.totalPages);
 				// Defensive: ensure ids is always an array
