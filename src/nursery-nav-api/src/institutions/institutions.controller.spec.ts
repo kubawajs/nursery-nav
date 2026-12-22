@@ -174,6 +174,33 @@ describe('InstitutionsController (e2e)', () => {
       expect(prices).toEqual([1000, 1200]);
     });
 
+    it('should return the requested page', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/institutions')
+        .query({ page: 2, size: 1 })
+        .expect(200);
+
+      expect(response.body.pageIndex).toBe(2);
+      expect(response.body.totalPages).toBe(2);
+      expect(response.body.items.map(item => item.id)).toEqual([2]);
+    });
+
+    it('should return every institution once across pages when prices are equal', async () => {
+      const extraInstitutions = [7, 5, 6, 3, 4].map(id => ({ ...mockInstitutions[0], id }));
+      await institutionModel.create(extraInstitutions);
+
+      const ids: number[] = [];
+      for (let page = 1; page <= 4; page++) {
+        const response = await request(app.getHttpServer())
+          .get('/institutions')
+          .query({ page, size: 2, sort: SortParams.PRICE_ASC })
+          .expect(200);
+        ids.push(...response.body.items.map(item => item.id));
+      }
+
+      expect(ids).toEqual([1, 3, 4, 5, 6, 7, 2]);
+    });
+
     it('should use cache on subsequent requests', async () => {
       const findAllSpy = jest.spyOn(institutionsService, 'findAll');
 
