@@ -8,13 +8,19 @@ import { SpeedInsights } from '@vercel/speed-insights/react';
 import Navigation from "../Navigation/Navigation";
 import { theme } from "../../shared/theme";
 
-export const InstitutionContext = React.createContext({
-    institutionIds: [] as number[],
-    setInstitutionIds: (_ids: number[]) => { },
+interface InstitutionContextValue {
+    /** Institutions that match the filters, null when nothing is filtered out, undefined until that is known */
+    institutionIds: number[] | null | undefined;
+    setInstitutionIds: (ids: number[] | null) => void;
+}
+
+export const InstitutionContext = React.createContext<InstitutionContextValue>({
+    institutionIds: undefined,
+    setInstitutionIds: () => { },
 });
 
 export default function Layout() {
-    const [institutionIds, setInstitutionIds] = React.useState<number[]>([]);
+    const [institutionIds, setInstitutionIds] = React.useState<number[] | null>();
 
     return (
         <InstitutionContext.Provider value={{ institutionIds, setInstitutionIds }}>

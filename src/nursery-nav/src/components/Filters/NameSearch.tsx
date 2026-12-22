@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { generatePath, useNavigate } from "react-router-dom";
 import { Autocomplete, InputAdornment, TextField, debounce } from "@mui/material";
 import { Search } from "@mui/icons-material";
@@ -11,8 +11,17 @@ export default function NameSearch() {
     const navigate = useNavigate();
     const [options, setOptions] = useState<InstitutionAutocomplete[]>([]);
 
+    const [inputValue, setInputValue] = useState('');
+    const latestSearch = useRef('');
+
     const loadOptions = useMemo(() => debounce(async (value: string) => {
-        setOptions(value ? await getInstitutionAutocomplete(value) : []);
+        const search = value.trim();
+        latestSearch.current = search;
+        const results = search ? await getInstitutionAutocomplete(search).catch(() => []) : [];
+        // A slow answer to an earlier search must not replace the current one
+        if (search === latestSearch.current) {
+            setOptions(results);
+        }
     }, 250), []);
 
     return (
@@ -23,12 +32,15 @@ export default function NameSearch() {
                     navigate(generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(value.id) }));
                 }
             }}
-            onInputChange={(_event, value) => loadOptions(value)}
+            onInputChange={(_event, value) => {
+                setInputValue(value);
+                loadOptions(value);
+            }}
             options={options}
             getOptionKey={(option) => option.id}
             getOptionLabel={(option) => option.name}
             isOptionEqualToValue={(option, value) => option.id === value.id}
-            noOptionsText="Wpisz nazwę żłobka lub klubu dziecięcego"
+            noOptionsText={inputValue.trim() ? "Brak wyników" : "Wpisz nazwę żłobka lub klubu dziecięcego"}
             forcePopupIcon={false}
             size="small"
             renderInput={(params) => (

@@ -59,6 +59,8 @@ export function pluralize(count: number, one: string, few: string, many: string)
     return many;
 }
 
+export const SUSPENDED_TEXT = 'Działalność zawieszona';
+
 export function formatAvailability(freePlaces: number): string {
     if (freePlaces <= 0) {
         return 'Brak wolnych miejsc';

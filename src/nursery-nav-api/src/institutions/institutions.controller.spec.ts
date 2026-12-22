@@ -11,13 +11,13 @@ import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import mongoose, { Model } from 'mongoose';
 import { Institution, InstitutionSchema } from '../shared/schemas/institution.schema';
 import { InstitutionType } from '../shared/models/institutionType';
+import { CACHE_CONTROL } from '../shared/cache/cache-control.interceptor';
 import { SortParams } from './params/sortParams';
 
 describe('InstitutionsController (e2e)', () => {
   let app: INestApplication;
   let moduleRef: TestingModule;
   let mongod: MongoMemoryServer;
-  let institutionsService: InstitutionsMongoDbService;
   let cacheManager: Cache;
   let institutionModel: Model<Institution>;
 
@@ -94,7 +94,6 @@ describe('InstitutionsController (e2e)', () => {
     app.useGlobalPipes(new ValidationPipe());
     await app.init();
 
-    institutionsService = moduleRef.get<InstitutionsMongoDbService>(InstitutionsMongoDbService);
     cacheManager = moduleRef.get<Cache>(CACHE_MANAGER);
     institutionModel = moduleRef.get<Model<Institution>>(getModelToken(Institution.name));
 
@@ -117,6 +116,14 @@ describe('InstitutionsController (e2e)', () => {
     await cacheManager.clear();
     await institutionModel.deleteMany({});
   });
+
+  const createWith = (changes: object[]) =>
+    institutionModel.create(changes.map(change => ({ ...mockInstitutions[0], ...change })));
+
+  const getInstitutions = (query: object) =>
+    request(app.getHttpServer()).get('/institutions').query(query).expect(200);
+
+  const getIds = (response: request.Response): number[] => response.body.items.map(item => item.id);
 
   describe('GET /institutions', () => {
     it('should return paginated results with default parameters', async () => {
@@ -220,8 +227,92 @@ describe('InstitutionsController (e2e)', () => {
       expect(ids).toEqual([1, 3, 4, 5, 6, 7, 2]);
     });
 
+    it('should match the whole voivodeship name', async () => {
+      await createWith([
+        { id: 11, address: { voivodeship: 'OPOLSKIE' } },
+        { id: 12, address: { voivodeship: 'MAŁOPOLSKIE' } },
+        { id: 13, address: { voivodeship: 'WIELKOPOLSKIE' } },
+      ]);
+
+      const response = await getInstitutions({ voivodeship: 'opolskie' });
+
+      expect(getIds(response)).toEqual([11]);
+      expect(response.body.totalItems).toBe(1);
+    });
+
+    it.each([
+      ['Miechów', [21, 22]],
+      ['Miechów, miasto', [21, 22]],
+      ['KRAKÓW', [24, 25]],
+      ['Kraków-Krowodrza', [24]],
+      ['(', []],
+    ])('should match the whole city name: %s', async (city, expectedIds) => {
+      await createWith([
+        { id: 21, address: { city: 'Miechów, miasto' } },
+        { id: 22, address: { city: 'Miechów' } },
+        { id: 23, address: { city: 'Miechów-Charsznica' } },
+        { id: 24, address: { city: 'Kraków-Krowodrza, delegatura' } },
+        { id: 25, address: { city: 'Kraków-Podgórze' } },
+        { id: 26, address: { city: 'Krakówek, wieś' } },
+      ]);
+
+      expect(getIds(await getInstitutions({ city })).sort()).toEqual(expectedIds);
+    });
+
+    it('should put institutions without a price last in both directions', async () => {
+      await institutionModel.deleteMany({});
+      await createWith([
+        { id: 31, basicPricePerMonth: null, basicPricePerHour: null },
+        { id: 32, basicPricePerMonth: null, basicPricePerHour: 20 },
+        { id: 33, basicPricePerMonth: 900 },
+        { id: 34, basicPricePerMonth: 0, basicPricePerHour: null },
+        { id: 35, basicPricePerMonth: 1500 },
+      ]);
+
+      expect(getIds(await getInstitutions({ sort: SortParams.PRICE_ASC }))).toEqual([33, 35, 32, 31, 34]);
+      expect(getIds(await getInstitutions({ sort: SortParams.PRICE_DESC }))).toEqual([35, 33, 32, 34, 31]);
+    });
+
+    it('should ignore leading punctuation and case when sorting by name', async () => {
+      await institutionModel.deleteMany({});
+      await createWith([
+        { id: 41, name: '"Żabka"' },
+        { id: 42, name: '  ŻŁOBEK 10' },
+        { id: 43, name: 'łatek' },
+        { id: 44, name: 'Zebra' },
+        { id: 45, name: 'Żłobek 2' },
+        { id: 46, name: 'Lisek' },
+      ]);
+
+      expect(getIds(await getInstitutions({}))).toEqual([46, 43, 44, 41, 45, 42]);
+    });
+
+    it('should return the ids of all matches only on the first page of a filtered list', async () => {
+      await createWith([{ id: 3 }]);
+      const filter = { insType: InstitutionType.NURSERY, size: 1 };
+
+      expect((await getInstitutions(filter)).body.ids.sort()).toEqual([1, 3]);
+      expect((await getInstitutions({ ...filter, page: 2 })).body.ids).toEqual([]);
+      expect((await getInstitutions({})).body.ids).toEqual([]);
+    });
+
+    it('should mark suspended institutions and not show them as available', async () => {
+      await institutionModel.deleteMany({});
+      await createWith([{ id: 51, businessActivitySuspended: true }]);
+
+      const [item] = (await getInstitutions({})).body.items;
+      expect(item).toEqual(expect.objectContaining({ businessActivitySuspended: true, isAvailable: false }));
+    });
+
+    it('should let browsers and the CDN cache only successful responses', async () => {
+      expect((await getInstitutions({})).headers['cache-control']).toBe(CACHE_CONTROL);
+
+      const missing = await request(app.getHttpServer()).get('/institutions/details/999');
+      expect(missing.headers['cache-control']).toBeUndefined();
+    });
+
     it('should use cache on subsequent requests', async () => {
-      const findAllSpy = jest.spyOn(institutionsService, 'findAll');
+      const aggregateSpy = jest.spyOn(institutionModel, 'aggregate');
 
       await request(app.getHttpServer())
         .get('/institutions')
@@ -231,7 +322,7 @@ describe('InstitutionsController (e2e)', () => {
         .get('/institutions')
         .expect(200);
 
-      expect(findAllSpy).toHaveBeenCalledTimes(1);
+      expect(aggregateSpy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -308,6 +399,17 @@ describe('InstitutionsController (e2e)', () => {
     });
   });
 
+  describe('GET /institutions/details with unusual ids', () => {
+    it.each([
+      ['?id=1', 200],
+      ['?id=999', 404],
+      ['?id=abc', 400],
+      ['', 400],
+    ])('should answer details%s with %i', async (query, status) => {
+      await request(app.getHttpServer()).get(`/institutions/details${query}`).expect(status);
+    });
+  });
+
   describe('GET /institutions/autocomplete', () => {
     it('should return matching institutions', async () => {
       const response = await request(app.getHttpServer())
@@ -329,6 +431,17 @@ describe('InstitutionsController (e2e)', () => {
         .expect(200);
 
       expect(response.body).toHaveLength(1);
+    });
+
+    it('should search for special characters literally', async () => {
+      await createWith([{ id: 3, name: 'Miś (filia)' }]);
+
+      const response = await request(app.getHttpServer())
+        .get('/institutions/autocomplete')
+        .query({ search: '(f' })
+        .expect(200);
+
+      expect(response.body).toEqual([{ id: 3, name: 'Miś (filia)' }]);
     });
 
     it('should return empty array for no matches', async () => {

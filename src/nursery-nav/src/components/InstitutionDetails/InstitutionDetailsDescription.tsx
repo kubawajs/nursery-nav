@@ -38,7 +38,7 @@ export default function InstitutionDetailsDescription(institution: Institution) 
 
     return (
         <>
-            <Availability {...institution} />
+            {!institution.businessActivitySuspended && <Availability {...institution} />}
             <Paper variant="outlined" sx={{ borderRadius: '16px', px: 2.75, py: 2.5, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
                 <Stack direction="row" gap={1.75}>
                     <Schedule color="primary" />

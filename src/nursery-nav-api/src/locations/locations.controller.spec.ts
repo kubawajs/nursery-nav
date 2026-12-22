@@ -17,7 +17,6 @@ describe('LocationsController (e2e)', () => {
   let app: INestApplication;
   let moduleRef: TestingModule;
   let mongod: MongoMemoryServer;
-  let locationsService: LocationsMongoDbService;
   let cacheManager: Cache;
   let institutionModel: Model<Institution>;
 
@@ -77,7 +76,6 @@ describe('LocationsController (e2e)', () => {
     app = moduleRef.createNestApplication();
     await app.init();
 
-    locationsService = moduleRef.get<LocationsMongoDbService>(LocationsMongoDbService);
     cacheManager = moduleRef.get<Cache>(CACHE_MANAGER);
     institutionModel = moduleRef.get<Model<Institution>>(getModelToken(Institution.name));
   });
@@ -129,7 +127,7 @@ describe('LocationsController (e2e)', () => {
     });
 
     it('should use cache on subsequent requests', async () => {
-      const findAllSpy = jest.spyOn(locationsService, 'findAll');
+      const findSpy = jest.spyOn(institutionModel, 'find');
       await institutionModel.create(mockInstitutions);
 
       // First request - should hit database
@@ -142,7 +140,7 @@ describe('LocationsController (e2e)', () => {
         .get('/locations')
         .expect(200);
 
-      expect(findAllSpy).toHaveBeenCalledTimes(1);
+      expect(findSpy).toHaveBeenCalledTimes(1);
       expect(secondResponse.body).toEqual(firstResponse.body);
     });
 
@@ -162,7 +160,7 @@ describe('LocationsController (e2e)', () => {
     });
 
     it('should refresh cache after manual invalidation', async () => {
-      const findAllSpy = jest.spyOn(locationsService, 'findAll');
+      const findSpy = jest.spyOn(institutionModel, 'find');
       await institutionModel.create(mockInstitutions);
 
       // First request
@@ -178,7 +176,7 @@ describe('LocationsController (e2e)', () => {
         .get('/locations')
         .expect(200);
 
-      expect(findAllSpy).toHaveBeenCalledTimes(2);
+      expect(findSpy).toHaveBeenCalledTimes(2);
     });
   });
 });

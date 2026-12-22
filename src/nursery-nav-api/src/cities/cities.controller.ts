@@ -1,11 +1,11 @@
 import { Controller, Get, HttpCode, Inject, UseInterceptors } from '@nestjs/common';
 import { ApiResponse, ApiTags } from '@nestjs/swagger';
 import { CityDto } from './DTO/cityDto';
-import { CacheInterceptor } from '@nestjs/cache-manager';
+import { CacheControlInterceptor } from '../shared/cache/cache-control.interceptor';
 import { CitiesMongoDbService } from './cities.mongodb.service';
 
 @Controller('cities')
-@UseInterceptors(CacheInterceptor)
+@UseInterceptors(CacheControlInterceptor)
 export class CitiesController {
     constructor(@Inject(CitiesMongoDbService) private readonly citiesService: CitiesMongoDbService) { }
 

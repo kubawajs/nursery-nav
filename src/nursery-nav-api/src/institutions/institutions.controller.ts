@@ -3,14 +3,14 @@ import { ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import PaginatedResult from '../shared/models/paginatedresult';
 import { SortParams } from './params/sortParams';
 import { InstitutionType } from '../shared/models/institutionType';
-import { CacheInterceptor } from '@nestjs/cache-manager';
+import { CacheControlInterceptor } from '../shared/cache/cache-control.interceptor';
 import { InstitutionAutocompleteDto } from './DTO/institutionAutocompleteDto';
 import { InstitutionDto } from './DTO/institutionDto';
 import { InstitutionListItemDto } from './DTO/institutionListItemDto';
 import { InstitutionsMongoDbService } from './institutions.mongodb.service';
 
 @Controller('institutions')
-@UseInterceptors(CacheInterceptor)
+@UseInterceptors(CacheControlInterceptor)
 export class InstitutionsController {
     constructor(@Inject(InstitutionsMongoDbService) private readonly institutionsService: InstitutionsMongoDbService) { }
 
@@ -52,18 +52,11 @@ export class InstitutionsController {
             throw new BadRequestException('Id parameter must be a correct number');
         }
 
-        try {
-            const result = await this.institutionsService.getById(id);
-            if (!result) {
-                throw new NotFoundException(`Institution with id ${id} not found`);
-            }
-            return result;
-        } catch (error) {
-            if (error instanceof NotFoundException) {
-                throw error;
-            }
+        const result = await this.institutionsService.getById(id);
+        if (!result) {
             throw new NotFoundException(`Institution with id ${id} not found`);
         }
+        return result;
     }
 
     @Get('details')
@@ -72,16 +65,21 @@ export class InstitutionsController {
     @ApiResponse({ status: 200, description: 'Returns a list of institutions by ids. Maximum 5 ids.' })
     @ApiResponse({ status: 400, description: 'Maximum 5 ids can be passed' })
     @ApiTags('nursery-nav')
-    async getByIds(@Query('id') ids: number[]): Promise<InstitutionDto[]> {
+    async getByIds(@Query('id') id: string | string[]): Promise<InstitutionDto[]> {
+        // A single id arrives as a string, and a missing one as undefined
+        const ids = [id ?? []].flat().map(Number);
+        if (ids.length === 0 || ids.some(isNaN)) {
+            throw new BadRequestException('Id parameters must be correct numbers');
+        }
         if (ids.length > 5) {
             throw new BadRequestException('Maximum 5 ids can be passed');
         }
 
-        try {
-            return await this.institutionsService.getByIds(ids.map(id => Number(id)));
-        } catch (error) {
+        const result = await this.institutionsService.getByIds(ids);
+        if (result.length === 0) {
             throw new NotFoundException('Institutions not found');
         }
+        return result;
     }
 
     @Get('autocomplete')

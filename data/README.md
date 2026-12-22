@@ -95,7 +95,7 @@ mongoimport --uri "$MONGODB_URI" --collection institutions --drop --jsonArray fi
 mongoimport --uri "$MONGODB_URI" --collection cities --drop --jsonArray file-name-enriched-cities.json
 ```
 
-The API serves cached results until `CACHE_TTL` expires or the Redis cache is cleared. Set `VITE_APP_DATA_SOURCE_UPDATE_DATE` in the frontend to the date of the new data.
+Then redeploy the API in Vercel, because it serves cached results until then. Each deployment starts with empty Redis and CDN caches. This needs **Enable access to System Environment Variables** in the API project's Vercel settings; without it, clear the Redis cache by hand. Set `VITE_APP_DATA_SOURCE_UPDATE_DATE` in the frontend to the date of the new data.
 
 ## compare-data.py
 

@@ -2,9 +2,7 @@ import { useContext, useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import { useParams } from 'react-router-dom';
 
-import MarkerClusterGroup from 'react-leaflet-cluster'
-
-import MapPin from '../MapPin/MapPin';
+import MarkerLayer from './MarkerLayer';
 import { InstitutionContext } from '../Layout/Layout';
 import { LocationResponse } from '../../shared/nursery.interface';
 
@@ -14,21 +12,17 @@ interface MapComponentProps {
 	locations: LocationResponse[];
 }
 
+const NO_IDS: number[] = [];
+
 const attributionText = 'Powered by <a href="https://www.geoapify.com/" target="_blank">Geoapify</a> | <a href="https://openmaptiles.org/" target="_blank">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a> contributors';
 const mapUrl = `https://maps.geoapify.com/v1/tile/positron/{z}/{x}/{y}.png?apiKey=${import.meta.env.VITE_APP_GEOAPIFY_API_KEY}`;
 
-function useFilteredLocations(locations: LocationResponse[], institutionIds: number[]) {
+function useVisibleLocations(locations: LocationResponse[], institutionIds: number[] | null | undefined) {
 	return useMemo(() => {
-		const locs = Array.isArray(locations) ? locations : [];
-		const idsArr = Array.isArray(institutionIds) ? institutionIds : [];
-
-		if (idsArr.length === 0) {
-			return locs;
-		}
-
-		// Convert to Set for O(1) membership checks when filtering large lists
-		const idSet = new Set<number>(idsArr);
-		return locs.filter((location) => idSet.has(location.id));
+		const matchingIds = institutionIds && new Set(institutionIds);
+		return locations.filter(({ id, latitude, longitude }) =>
+			latitude != null && longitude != null && (!matchingIds || matchingIds.has(id))
+		);
 	}, [locations, institutionIds]);
 }
 
@@ -57,22 +51,9 @@ function FitFiltered({ locations }: { locations: LocationResponse[] }) {
 export default function MapComponent({ locations }: MapComponentProps) {
 	const { institutionIds } = useContext(InstitutionContext);
 	const { id } = useParams();
-	const locationsFiltered = useFilteredLocations(locations, institutionIds);
-
-	const selectedLocation = useMemo(() => {
-		const locs = Array.isArray(locations) ? locations : [];
-		return id ? locs.find((location) => location.id === parseInt(id)) : undefined;
-	}, [id, locations]);
-
-	const visibleLocations = useMemo(() => locationsFiltered.filter(({ latitude, longitude }) =>
-		latitude != null && longitude != null && !isNaN(latitude) && !isNaN(longitude)
-	), [locationsFiltered]);
-
-	const markers = useMemo(() => visibleLocations.map((location) => (
-		<MapPin key={location.id} location={location} isSelected={location.id === selectedLocation?.id} />
-	)), [visibleLocations, selectedLocation]);
-
-	const isFiltered = locationsFiltered.length < locations.length;
+	const selectedLocation = useMemo(() => id ? locations.find((location) => location.id === parseInt(id)) : undefined, [id, locations]);
+	// Until the filters are known, the list pages show no pins. A details page opened directly has no filters.
+	const visibleLocations = useVisibleLocations(locations, institutionIds === undefined && !id ? NO_IDS : institutionIds);
 
 	return (
 		<MapContainer
@@ -87,15 +68,8 @@ export default function MapComponent({ locations }: MapComponentProps) {
 			{selectedLocation?.latitude != null && selectedLocation?.longitude != null && (
 				<FocusSelected latitude={selectedLocation.latitude} longitude={selectedLocation.longitude} />
 			)}
-			{!id && isFiltered && <FitFiltered locations={visibleLocations} />}
-			<MarkerClusterGroup
-				className="marker-cluster-group"
-				polygonOptions={{ opacity: 0 }}
-				chunkedLoading
-				maxClusterRadius={50}
-			>
-				{markers}
-			</MarkerClusterGroup>
+			{!id && institutionIds && <FitFiltered locations={visibleLocations} />}
+			<MarkerLayer locations={visibleLocations} selectedLocation={selectedLocation} />
 		</MapContainer>
 	);
 }
