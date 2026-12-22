@@ -44,3 +44,5 @@ Adres WWW podmiotu prowadzącego żłobek/klub;operatingEntityWebsite
 Czy podmiot prowadzący zawiesił działalność instytucji opieki?;businessActivitySuspended
 Wydatki na funkcjonowanie – miesięcznie;monthlyOperatingCosts
 W tym z programu Dofinansowanie wynagrodzeń;monthlyWageSubsidy
+Instytucja spełnia standardy opieki niezbędne do uzyskania wpisu;meetsEntryStandards
+Instytucja spełnia standardy opieki niezbędne do jej prowadzenia;meetsOperatingStandards
