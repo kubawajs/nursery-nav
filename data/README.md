@@ -107,10 +107,6 @@ Script that compares two CSV files with data source and produces diff file.
 python compare-data.py file1.csv file2.csv
 ```
 
-## generate-sitemap.py
+## Pages and sitemap for search engines
 
-Script that generates sitemap file for the institutions in the enriched CSV file.
-
-```bash
-python generate-sitemap.py domain file-name-enriched.csv
-```
+The frontend's build reads the newest `*-enriched.json` file from this folder (by the date in its name). It writes `sitemap.xml` and a ready-made HTML page for each region, city and institution, see `src/nursery-nav/prerender`. So commit the new data file and deploy the frontend each time the database changes. An institution that is missing from the file still opens, but with the status 404, so search engines skip it.

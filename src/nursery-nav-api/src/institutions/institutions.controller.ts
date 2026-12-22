@@ -59,6 +59,25 @@ export class InstitutionsController {
         return result;
     }
 
+    @Get('details/:id/nearby')
+    @HttpCode(200)
+    @ApiResponse({ status: 200, description: 'Returns up to 6 institutions nearest to the given one', type: [InstitutionListItemDto] })
+    @ApiResponse({ status: 404, description: 'Institution not found' })
+    @ApiParam({ name: 'id', description: 'The id of the institution', required: true })
+    @ApiTags('nursery-nav')
+    async getNearby(@Param('id') idParam: string): Promise<InstitutionListItemDto[]> {
+        const id = parseInt(idParam);
+        if (isNaN(id)) {
+            throw new BadRequestException('Id parameter must be a correct number');
+        }
+
+        const result = await this.institutionsService.getNearby(id);
+        if (!result) {
+            throw new NotFoundException(`Institution with id ${id} not found`);
+        }
+        return result;
+    }
+
     @Get('details')
     @HttpCode(200)
     @ApiQuery({ name: 'id', required: true, type: [Number], isArray: true })

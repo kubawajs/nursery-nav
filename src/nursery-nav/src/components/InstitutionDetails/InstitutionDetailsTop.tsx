@@ -1,14 +1,15 @@
 import { Breadcrumbs, Typography, Button, Stack, Link } from "@mui/material";
 import { ArrowBackIosNew } from "@mui/icons-material";
 import { Institution } from "../../shared/nursery.interface";
-import { Link as RouterLink, createSearchParams, generatePath, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import PathConstants from "../../shared/pathConstants";
-import { formatCity } from "../../shared/format";
+import { getWholeCity } from "../../shared/format";
+import { getListPath } from "../../shared/seo";
 
 export default function InstitutionDetailsTop(institution: Institution) {
     const navigate = useNavigate();
     const { voivodeship, county, city } = institution.address;
-    const cityName = formatCity(city);
+    const cityName = getWholeCity(city);
 
     const handleBackButton = () => {
         if (window.history?.length && window.history.length > 2) {
@@ -24,9 +25,9 @@ export default function InstitutionDetailsTop(institution: Institution) {
                 Wróć do listy
             </Button>
             <Breadcrumbs aria-label="Lokalizacja" sx={{ fontSize: '0.875rem' }}>
-                <Link component={RouterLink} to={generatePath(PathConstants.INSTITUTION_BY_VOIVODESHIP, { voivodeship })} color="inherit" textTransform="lowercase">{voivodeship}</Link>
+                <Link component={RouterLink} to={getListPath(voivodeship)} color="inherit" textTransform="lowercase">{voivodeship}</Link>
                 <Typography fontSize="inherit">{county}</Typography>
-                <Link component={RouterLink} to={{ pathname: PathConstants.HOME, search: createSearchParams({ city: cityName, voivodeship }).toString() }}>{cityName}</Link>
+                <Link component={RouterLink} to={getListPath(voivodeship, cityName)}>{cityName}</Link>
             </Breadcrumbs>
         </Stack>
     );

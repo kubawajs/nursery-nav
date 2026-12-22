@@ -11,7 +11,7 @@ export default function AboutPage() {
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} />
+            <Metadata title={title} description={description} image={image} canonicalPath={PathConstants.ABOUT} />
             <Container component="main" maxWidth="md" sx={{ py: { xs: 2, md: 5 } }}>
                 <Paper variant="outlined" sx={{ borderRadius: '16px', px: { xs: 2.5, md: 6 }, py: { xs: 3, md: 5 } }}>
                     <Stack direction="column" spacing={2}>

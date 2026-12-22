@@ -20,7 +20,7 @@ export default function ComparisonPage() {
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} />
+            <Metadata title={title} description={description} image={image} noIndex />
             <Container component="main" maxWidth="xl" sx={{ py: { xs: 3, md: 5 } }}>
                 {displayError ? (
                     <Stack alignItems="center" textAlign="center" gap={2} py={10}>

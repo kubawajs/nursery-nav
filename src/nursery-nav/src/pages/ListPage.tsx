@@ -1,11 +1,14 @@
-import { useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 
 import ListComponent from "../components/ListComponent/ListComponent";
+import ListHeader from "../components/ListComponent/ListHeader";
 import MapPanel from "../components/MapComponent/MapPanel";
 import FiltersBar from "../components/Filters/FiltersBar";
 import SplitView from "../components/Layout/SplitView";
 import Metadata from "../components/Metadata/Metadata";
 
+import { getListPath, getListSeo, getListStructuredData } from "../shared/seo";
+import { PAGE_SIZE, useInstitutionParams } from "../shared/useInstitutionParams";
 import { useMapFilter } from "../shared/useMapFilter";
 
 export default function ListPage() {
@@ -13,32 +16,40 @@ export default function ListPage() {
         voivodeship: string | undefined;
         city: string | undefined;
     }>();
-    useMapFilter();
+    const { search } = useLocation();
+    const { params, page } = useInstitutionParams();
+    const { ids } = useMapFilter();
 
-    const title = getTitle(voivodeship, city);
-    const description =
-        "Znajdź idealny żłobek dla dziecka w najlepszej cenie PLN na miesiąc. Sprawdź dostępność miejsc i dowiedz się, gdzie ich brak. Poznaj nazwy żłobków w okolicy.";
+    // Regions and cities have one address, in capitals
+    if ([voivodeship, city].some((name) => name && name !== name.toLocaleUpperCase('pl'))) {
+        return <Navigate to={{ pathname: getListPath(voivodeship, city, page), search }} replace />;
+    }
+
+    const { title, description, heading, summary } = getListSeo(voivodeship, city, page);
     const image = `${import.meta.env.VITE_APP_API_URL}/images/favicon.ico`;
+    // Filters on the home page can show the same list as a region or a city
+    const canonicalPath = voivodeship
+        ? getListPath(voivodeship, city, page)
+        : getListPath(params.get('voivodeship'), params.get('city'));
+    // Made-up places and page numbers past the end have nothing to show
+    const isEmpty = !!voivodeship && !!ids && ids.length <= (page - 1) * PAGE_SIZE;
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} />
+            <Metadata
+                title={title}
+                description={description}
+                image={image}
+                canonicalPath={canonicalPath}
+                noIndex={isEmpty}
+                structuredData={getListStructuredData(voivodeship, city)}
+            />
             <SplitView
                 top={<FiltersBar defaultVoivodeship={voivodeship} defaultCity={city} />}
-                content={<ListComponent />}
+                content={<ListComponent header={<ListHeader heading={heading} summary={summary} voivodeship={voivodeship} city={city} />} />}
                 map={<MapPanel />}
                 mobileView="content"
             />
         </>
     );
-}
-
-function getTitle(voivodeship: string | undefined, city: string | undefined) {
-    let title = `Darmowa Wyszukiwarka Żłobków i Klubów Dziecięcych | ${import.meta.env.VITE_APP_NAME}`;
-    if (voivodeship && city) {
-        title = `Żłobek ${city.toLocaleUpperCase()}, ${voivodeship.toLocaleUpperCase()} - ` + title;
-    } else if (voivodeship) {
-        title = `Żłobki ${voivodeship.toLocaleUpperCase()} - ` + title;
-    }
-    return title;
 }

@@ -1,12 +1,9 @@
 {
+    "trailingSlash": false,
     "rewrites": [
         {
-            "source": "/(about|map)(/?)",
-            "destination": "/"
-        },
-        {
-            "source": "/institutions/(.*)",
-            "destination": "/"
+            "source": "/institutions/((?!details(?:/|$)).*)",
+            "destination": "/app.html"
         }
     ],
     "headers": [

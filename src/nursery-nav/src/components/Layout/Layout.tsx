@@ -2,7 +2,6 @@ import React from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
-import { HelmetProvider } from "react-helmet-async";
 import { SpeedInsights } from '@vercel/speed-insights/react';
 
 import Navigation from "../Navigation/Navigation";
@@ -37,11 +36,9 @@ export default function Layout() {
         <InstitutionContext.Provider value={{ institutionIds, setInstitutionIds }}>
             <ThemeProvider theme={theme}>
                 <CssBaseline />
-                <HelmetProvider>
-                    <SpeedInsights />
-                    <Navigation />
-                    <Outlet />
-                </HelmetProvider>
+                <SpeedInsights />
+                <Navigation />
+                <Outlet />
             </ThemeProvider>
         </InstitutionContext.Provider>
     );

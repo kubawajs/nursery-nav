@@ -3,6 +3,7 @@ import InstitutionDetailsHeader from './InstitutionDetailsHeader';
 import InstitutionDetailsDescription from './InstitutionDetailsDescription';
 import InstitutionDetailsLinks from './InstitutionDetailsLinks';
 import InstitutionDetailsTop from './InstitutionDetailsTop';
+import NearbyInstitutions from './NearbyInstitutions';
 import { Institution } from '../../shared/nursery.interface';
 
 export default function InstitutionDetails(institution: Institution) {
@@ -12,6 +13,7 @@ export default function InstitutionDetails(institution: Institution) {
 			<InstitutionDetailsHeader {...institution} />
 			<InstitutionDetailsDescription {...institution} />
 			<InstitutionDetailsLinks {...institution} />
+			<NearbyInstitutions id={institution.id} />
 		</Stack>
 	);
 }

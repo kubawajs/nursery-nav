@@ -357,6 +357,46 @@ describe('InstitutionsController (e2e)', () => {
     });
   });
 
+  describe('GET /institutions/details/:id/nearby', () => {
+    const at = (id: number, latitude: number, longitude: number) => ({
+      id, address: { ...mockInstitutions[0].address, pin: { latitude, longitude } }
+    });
+    const getNearbyIds = async (id: number) => {
+      const response = await request(app.getHttpServer()).get(`/institutions/details/${id}/nearby`).expect(200);
+      return response.body.map(item => item.id);
+    };
+
+    it('should return the nearest institutions first, without the given one', async () => {
+      await createWith([at(10, 54.001, 18), at(11, 54.05, 18), at(12, 54, 18), at(13, 54.3, 18)]);
+
+      // 1 is in Warsaw and 2 in Krakow, so the search has to reach far
+      expect(await getNearbyIds(12)).toEqual([10, 11, 13, 1, 2]);
+    });
+
+    it('should return at most 6 institutions', async () => {
+      await createWith([10, 11, 12, 13, 14, 15, 16, 17].map(id => at(id, 54 + id / 1000, 18)));
+
+      expect(await getNearbyIds(10)).toEqual([11, 12, 13, 14, 15, 16]);
+    });
+
+    it('should count a degree of longitude as shorter than a degree of latitude', async () => {
+      await createWith([at(10, 54, 18), at(11, 54.05, 18), at(12, 54, 18.07)]);
+
+      expect((await getNearbyIds(10)).slice(0, 2)).toEqual([12, 11]);
+    });
+
+    it('should return nothing for an institution without coordinates', async () => {
+      await createWith([{ id: 10, address: { city: 'Gdańsk', voivodeship: 'POMORSKIE' } }]);
+
+      expect(await getNearbyIds(10)).toEqual([]);
+    });
+
+    it('should answer 404 to an unknown id and 400 to an invalid one', async () => {
+      await request(app.getHttpServer()).get('/institutions/details/999/nearby').expect(404);
+      await request(app.getHttpServer()).get('/institutions/details/invalid/nearby').expect(400);
+    });
+  });
+
   describe('GET /institutions/details', () => {
     it('should return multiple institutions by ids', async () => {
       const response = await request(app.getHttpServer())

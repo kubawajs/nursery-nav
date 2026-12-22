@@ -17,7 +17,7 @@ const save = (ids: number[]) => {
 };
 
 export function useComparison() {
-    const snapshot = useSyncExternalStore(subscribe, getSnapshot);
+    const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => '[]');
     const comparedIds = useMemo(() => JSON.parse(snapshot) as number[], [snapshot]);
 
     const toggle = (id: number) => {

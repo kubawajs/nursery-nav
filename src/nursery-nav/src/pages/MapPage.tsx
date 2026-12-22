@@ -5,6 +5,7 @@ import { FormatListBulleted } from "@mui/icons-material";
 import FiltersBar from "../components/Filters/FiltersBar";
 import MapPanel from "../components/MapComponent/MapPanel";
 import ListComponent from "../components/ListComponent/ListComponent";
+import ListHeader from "../components/ListComponent/ListHeader";
 import LoadError from "../components/Layout/LoadError";
 import SplitView from "../components/Layout/SplitView";
 import Metadata from "../components/Metadata/Metadata";
@@ -12,6 +13,7 @@ import Metadata from "../components/Metadata/Metadata";
 import { useInstitutionParams } from "../shared/useInstitutionParams";
 import { useMapFilter } from "../shared/useMapFilter";
 import PathConstants from "../shared/pathConstants";
+import { getListPath, getListSeo } from "../shared/seo";
 
 export default function MapPage() {
     const { params } = useInstitutionParams();
@@ -21,12 +23,17 @@ export default function MapPage() {
     const description = "Znajdź idealny żłobek dla dziecka w najlepszej cenie PLN na miesiąc. Sprawdź dostępność miejsc i dowiedz się, gdzie ich brak. Poznaj nazwy żłobków w okolicy.";
     const image = `${import.meta.env.VITE_APP_API_URL}/images/favicon.ico`;
 
+    const voivodeship = params.get('voivodeship') ?? undefined;
+    const city = params.get('city') ?? undefined;
+    // The map of a region or city shows the same institutions as its list
+    const canonicalPath = voivodeship ? getListPath(voivodeship, city) : PathConstants.MAP;
+
     return (
         <>
-            <Metadata title={title} description={description} image={image} />
+            <Metadata title={title} description={description} image={image} canonicalPath={canonicalPath} />
             <SplitView
                 top={<FiltersBar />}
-                content={<ListComponent />}
+                content={<ListComponent header={<ListHeader heading={getListSeo(voivodeship, city).heading} />} />}
                 map={
                     <>
                         {error ? <LoadError onRetry={retry} /> : <MapPanel />}
