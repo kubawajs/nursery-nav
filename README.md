@@ -34,7 +34,7 @@ This project is part of [100 commitow challenge](https://100commitow.pl/). It he
 
 ### Prerequisites
 
-* Node v20.18.0
+* Node v24 (LTS)
 
 ### Frontend
 

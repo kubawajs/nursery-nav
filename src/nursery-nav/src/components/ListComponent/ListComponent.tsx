@@ -86,10 +86,14 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 	}, [searchParams, setInstitutionIds]);
 
 	useEffect(() => {
-		const itemsToCompare = JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[];
-		setItemsToCompare(itemsToCompare);
-		window.dispatchEvent(new Event('storage'))
-	}, [itemsToCompare]);
+		const syncItemsToCompare = () => {
+			setItemsToCompare(JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[]);
+		};
+
+		syncItemsToCompare();
+		window.addEventListener('storage', syncItemsToCompare);
+		return () => window.removeEventListener('storage', syncItemsToCompare);
+	}, []);
 
 	const handleChange = useCallback((event: SelectChangeEvent<string>, _child: ReactNode) => {
 		searchParams.set('sort', event.target.value);

@@ -161,7 +161,7 @@ export default function Comparison({ ids }: ComparisonProps) {
                             <TableCell />
                             {institutions.map((institution, index) => (
                                 <TableCell key={index} align="center">
-                                    <Button variant="contained" color="success" href={generatePath(PathConstants.INSTITUTION_DETAILS, { id: institution.id })}>Zobacz więcej</Button>
+                                    <Button variant="contained" color="success" href={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(institution.id) })}>Zobacz więcej</Button>
                                 </TableCell>
                             ))}
                         </TableRow>

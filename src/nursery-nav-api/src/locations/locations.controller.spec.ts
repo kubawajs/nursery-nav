@@ -87,7 +87,7 @@ describe('LocationsController (e2e)', () => {
   });
 
   afterEach(async () => {
-    await cacheManager.reset();
+    await cacheManager.clear();
     await institutionModel.deleteMany({});
   });
 
@@ -163,7 +163,7 @@ describe('LocationsController (e2e)', () => {
         .expect(200);
 
       // Manually clear cache
-      await cacheManager.reset();
+      await cacheManager.clear();
 
       // Second request after cache clear
       await request(app.getHttpServer())

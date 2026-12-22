@@ -113,7 +113,7 @@ describe('InstitutionsController (e2e)', () => {
   });
 
   afterEach(async () => {
-    await cacheManager.reset();
+    await cacheManager.clear();
     await institutionModel.deleteMany({});
   });
 

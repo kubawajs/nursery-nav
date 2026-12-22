@@ -72,7 +72,7 @@ describe('CitiesController (e2e)', () => {
   });
 
   afterEach(async () => {
-    await cacheManager.reset();
+    await cacheManager.clear();
     await cityModel.deleteMany({});
   });
 
@@ -151,7 +151,7 @@ describe('CitiesController (e2e)', () => {
           .expect(200);
 
         // Manually clear cache
-        await cacheManager.reset();
+        await cacheManager.clear();
 
         // Second request after cache clear
         await request(app.getHttpServer())
