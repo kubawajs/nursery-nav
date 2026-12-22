@@ -1,35 +1,22 @@
-import { AppBar, Container, Toolbar, Link, Typography, Box } from '@mui/material';
-import { FamilyRestroom } from '@mui/icons-material';
+import { AppBar, Box, Toolbar } from '@mui/material';
 import CityQuickFilters from '../Filters/CityQuickFilter';
+import ContactUs from '../ContactUs/ContactUs';
+import Brand from './Brand';
+import { HEADER_HEIGHT } from '../../shared/theme';
 
 export default function Navigation() {
 	return (
-		<AppBar position="sticky">
-			<Container maxWidth="xl">
-				<Toolbar>
-					<Box>
-						<Link href="/" underline="none" color="inherit" display='flex' sx={{ flexGrow: 1 }}>
-							<FamilyRestroom sx={{ display: 'flex', mr: 1 }} />
-							<Typography
-								variant="h4"
-								noWrap
-								sx={{
-									mr: 2,
-									display: 'flex',
-									fontWeight: 500,
-									fontFamily: 'Mynerve, sans-serif',
-									textDecoration: 'none'
-								}}
-							>
-								{import.meta.env.VITE_APP_NAME}
-							</Typography>
-						</Link>
-					</Box>
-					<Box sx={{ display: { xs: 'none', sm: 'block' }, width: '100%' }}>
-						<CityQuickFilters />
-					</Box>
-				</Toolbar>
-			</Container>
+		<AppBar position="sticky" elevation={0}>
+			<Toolbar
+				disableGutters
+				sx={{ minHeight: { xs: HEADER_HEIGHT }, px: { xs: 2, md: 3 }, gap: 4, justifyContent: 'space-between' }}
+			>
+				<Brand />
+				<Box component="nav" aria-label="Miasta" sx={{ display: { xs: 'none', md: 'block' }, flexGrow: 1 }}>
+					<CityQuickFilters />
+				</Box>
+				<ContactUs />
+			</Toolbar>
 		</AppBar>
 	);
 }

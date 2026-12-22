@@ -25,6 +25,8 @@ describe('LocationsController (e2e)', () => {
     {
       id: 1,
       institutionType: InstitutionType.NURSERY,
+      basicPricePerMonth: 1500,
+      basicPricePerHour: 12,
       address: {
         pin: {
           longitude: 20.4543,
@@ -35,6 +37,8 @@ describe('LocationsController (e2e)', () => {
     {
       id: 2,
       institutionType: InstitutionType.CHILDCLUB,
+      basicPricePerMonth: 1200,
+      basicPricePerHour: 10,
       address: {
         pin: {
           longitude: 19.9449,
@@ -48,7 +52,9 @@ describe('LocationsController (e2e)', () => {
     id: inst.id,
     institutionType: inst.institutionType,
     longitude: inst.address.pin.longitude,
-    latitude: inst.address.pin.latitude
+    latitude: inst.address.pin.latitude,
+    basicPricePerMonth: inst.basicPricePerMonth,
+    basicPricePerHour: inst.basicPricePerHour
   }));
 
   beforeAll(async () => {
@@ -114,7 +120,9 @@ describe('LocationsController (e2e)', () => {
             id: dto.id,
             institutionType: dto.institutionType,
             longitude: dto.longitude,
-            latitude: dto.latitude
+            latitude: dto.latitude,
+            basicPricePerMonth: dto.basicPricePerMonth,
+            basicPricePerHour: dto.basicPricePerHour
           })
         ))
       );

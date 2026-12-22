@@ -1,173 +1,138 @@
-import { Box, Button, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
-import { Institution, InstitutionType } from "../../shared/nursery.interface";
-import { useEffect, useState } from "react";
+import { Box, Button, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from "@mui/material";
+import { ReactNode, useEffect, useState } from "react";
 import { generatePath } from "react-router-dom";
-import PathConstants from "../../shared/pathConstants";
-import { getInstitutionsDetails } from "../../api/InstitutionsFetcher";
 
-export interface InstitutionToCompare {
-    id: number;
-    name: string;
-    address: string;
-    institutionType: string;
-    price: string;
-    food: string;
-    extendedStay: string;
-    availability: string;
-    openingHours: string;
-    discounts: string[];
-    isAdapted: string;
-}
+import InstitutionTypeChip from "../InstitutionTypeChip/InstitutionTypeChip";
+import { getInstitutionsDetails } from "../../api/InstitutionsFetcher";
+import { Institution } from "../../shared/nursery.interface";
+import PathConstants from "../../shared/pathConstants";
+import {
+    formatAvailability, formatCity, formatPrice, formatStreet, getBasicPrice, parseDiscounts, parseOpeningHours
+} from "../../shared/format";
 
 export interface ComparisonProps {
     ids: number[];
 }
 
-export default function Comparison({ ids }: ComparisonProps) {
-    const [institutions, setInstitutions] = useState<InstitutionToCompare[]>([]);
+const NO_DATA = 'Brak informacji';
 
-    useEffect(() => {
-        const fetchInstitution = async () => {
-            const institutionsDto = await getInstitutionsDetails(ids);
-            const institutionsToCompare: InstitutionToCompare[] = institutionsDto.map((institution: Institution) => {
-                const institutionToCompare: InstitutionToCompare = {
-                    id: institution.id,
-                    name: institution.name,
-                    address: `${institution.address.city}, ${institution.address.voivodeship}`,
-                    institutionType: institution.institutionType === InstitutionType.NURSERY ? 'ŻŁOBEK' : 'KLUB DZIECIĘCY',
-                    price: institution.basicPricePerMonth ? `${institution.basicPricePerMonth} PLN/miesiąc` : institution.basicPricePerHour ? `${institution.basicPricePerHour} PLN/godzina` : "Brak informacji",
-                    food: institution.foodPricePerMonth ? `${institution.foodPricePerMonth} PLN/miesiąc` : institution.foodPricePerDay ? `${institution.foodPricePerDay} PLN/dzień` : "Brak informacji",
-                    extendedStay: institution.extendedStayOver10H ? `${institution.extendedStayOver10H} PLN` : "Brak informacji",
-                    availability: institution.capacity > institution.kidsEnrolled ? "Tak" : "Nie",
-                    openingHours: institution.openingHours.split(': ')[1] ?? institution.openingHours,
-                    discounts: institution.discounts ? institution.discounts : [],
-                    isAdapted: institution.isAdaptedToDisabledChildren ? "Tak" : "Nie",
-                };
-                return institutionToCompare;
-            });
-            setInstitutions(institutionsToCompare);
-        };
+function getFoodPrice({ foodPricePerMonth, foodPricePerDay }: Institution): string {
+    if (foodPricePerMonth) {
+        return `${formatPrice(foodPricePerMonth)} miesięcznie`;
+    }
+    return foodPricePerDay ? `${formatPrice(foodPricePerDay)} za dzień` : NO_DATA;
+}
 
-        fetchInstitution();
-    }, [ids]);
-
+function getAvailability({ capacity, kidsEnrolled }: Institution): ReactNode {
+    if (capacity == null || kidsEnrolled == null) {
+        return NO_DATA;
+    }
+    const freePlaces = capacity - kidsEnrolled;
     return (
-        <Box p={2} display='flex'>
-            <TableContainer component={Paper}>
-                <Table sx={{ tableLayout: { xs: 'auto', md: 'fixed' } }}>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell />
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    <Typography variant="h2" typography="h5">{institution.name}</Typography>
-                                    <Typography variant="h3" typography="body1">{institution.address}</Typography>
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Typ</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    <Chip label={institution.institutionType}
-                                        color={institution.institutionType === "ŻŁOBEK" ? 'primary' : 'secondary'}
-                                    />
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Cena</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    <Typography variant="h2" typography="h6">
-                                        <strong>{institution.price}</strong>
-                                    </Typography>
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Wyżywienie</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    {institution.food}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Pobyt powyżej 10h</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    {institution.extendedStay}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Dostępność miejsc</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    {institution.availability}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Godziny otwarcia</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    {institution.openingHours}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Zniżki</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    {institution.discounts.map((discount, index) => (
-                                        <Box p={0.25}>
-                                            <Chip key={index} label={discount} color="primary" />
-                                            <br />
-                                        </Box>
-                                    ))}
-                                    {institution.discounts.length === 0 && "Brak zniżek"}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell>
-                                <Typography variant="h2" typography="h6">Przystosowany do osób z niepełnosprawnościami</Typography>
-                            </TableCell>
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    {institution.isAdapted}
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                        <TableRow>
-                            <TableCell />
-                            {institutions.map((institution, index) => (
-                                <TableCell key={index} align="center">
-                                    <Button variant="contained" color="success" href={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(institution.id) })}>Zobacz więcej</Button>
-                                </TableCell>
-                            ))}
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </TableContainer>
+        <Box component="span" sx={{ fontWeight: 600, color: freePlaces > 0 ? 'success.main' : 'text.secondary' }}>
+            {formatAvailability(freePlaces)}
         </Box>
     );
-};
+}
+
+const rows: { label: string, render: (institution: Institution) => ReactNode }[] = [
+    { label: 'Typ', render: ({ institutionType }) => <InstitutionTypeChip institutionType={institutionType} /> },
+    {
+        label: 'Cena',
+        render: (institution) => {
+            const price = getBasicPrice(institution);
+            return price ? <><Typography variant="h3" component="span">{price.price}</Typography> {price.period}</> : NO_DATA;
+        }
+    },
+    { label: 'Wyżywienie', render: getFoodPrice },
+    { label: 'Pobyt powyżej 10 godzin', render: ({ extendedStayOver10H }) => extendedStayOver10H ? formatPrice(extendedStayOver10H) : NO_DATA },
+    { label: 'Wolne miejsca', render: getAvailability },
+    {
+        label: 'Godziny otwarcia',
+        render: ({ openingHours }) => {
+            const hours = parseOpeningHours(openingHours);
+            return hours.length > 0 ? hours.map(({ days, hours }) => <div key={hours}>{days}, {hours}</div>) : NO_DATA;
+        }
+    },
+    {
+        label: 'Zniżki',
+        render: ({ discounts }) => {
+            const parsedDiscounts = parseDiscounts(discounts);
+            return parsedDiscounts.length > 0
+                ? parsedDiscounts.map(({ label, value }, index) => <div key={index}>{label} <strong>{value}</strong></div>)
+                : 'Brak zniżek';
+        }
+    },
+    { label: 'Dostosowanie do dzieci z niepełnosprawnościami', render: ({ isAdaptedToDisabledChildren }) => isAdaptedToDisabledChildren ? 'Tak' : 'Nie' },
+];
+
+export default function Comparison({ ids }: ComparisonProps) {
+    const [institutions, setInstitutions] = useState<Institution[]>([]);
+    // The page builds a new array on every render, so compare the ids by value
+    const idsKey = ids.join(',');
+
+    useEffect(() => {
+        const fetchInstitutions = async () => {
+            setInstitutions(await getInstitutionsDetails(idsKey.split(',').map(Number)));
+        };
+
+        fetchInstitutions();
+    }, [idsKey]);
+
+    const labelCellStyles = {
+        position: { md: 'sticky' },
+        left: 0,
+        zIndex: 1,
+        bgcolor: 'background.paper',
+        width: { xs: 120, md: 220 },
+        overflowWrap: 'anywhere',
+        hyphens: 'auto',
+        color: 'text.secondary',
+        fontWeight: 500,
+    };
+
+    return (
+        <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: '16px' }}>
+            <Table
+                sx={{
+                    tableLayout: 'fixed',
+                    minWidth: { xs: 120 + institutions.length * 180, md: 220 + institutions.length * 200 },
+                    '& td, & th': { verticalAlign: 'top', borderColor: 'divider', px: { xs: 1.5, md: 2.5 }, py: 2, fontSize: '0.9375rem' },
+                    '& tbody tr:last-child > *': { borderBottom: 0 }
+                }}
+            >
+                <TableHead>
+                    <TableRow>
+                        <TableCell sx={labelCellStyles} />
+                        {institutions.map((institution) => (
+                            <TableCell key={institution.id} component="th" scope="col">
+                                <Typography variant="h4" component="h2" sx={{ overflowWrap: 'anywhere' }}>{institution.name}</Typography>
+                                <Typography fontSize="0.9375rem" color="text.secondary" mt={0.5}>
+                                    {[formatStreet(institution.address), formatCity(institution.address.city)].filter(Boolean).join(', ')}
+                                </Typography>
+                            </TableCell>
+                        ))}
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {rows.map(({ label, render }) => (
+                        <TableRow key={label}>
+                            <TableCell component="th" scope="row" sx={labelCellStyles}>{label}</TableCell>
+                            {institutions.map((institution) => (
+                                <TableCell key={institution.id}>{render(institution)}</TableCell>
+                            ))}
+                        </TableRow>
+                    ))}
+                    <TableRow>
+                        <TableCell sx={labelCellStyles} />
+                        {institutions.map((institution) => (
+                            <TableCell key={institution.id}>
+                                <Button variant="contained" href={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(institution.id) })}>Zobacz więcej</Button>
+                            </TableCell>
+                        ))}
+                    </TableRow>
+                </TableBody>
+            </Table>
+        </TableContainer>
+    );
+}

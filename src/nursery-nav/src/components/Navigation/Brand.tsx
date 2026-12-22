@@ -1,0 +1,20 @@
+import { FamilyRestroom } from '@mui/icons-material';
+import { Link, Typography } from '@mui/material';
+
+import PathConstants from '../../shared/pathConstants';
+
+export default function Brand() {
+	return (
+		<Link
+			href={PathConstants.HOME}
+			underline="none"
+			color="inherit"
+			sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, minHeight: 44 }}
+		>
+			<FamilyRestroom />
+			<Typography component="span" noWrap sx={{ fontFamily: 'Mynerve, cursive', fontSize: '1.4375rem' }}>
+				{import.meta.env.VITE_APP_NAME}
+			</Typography>
+		</Link>
+	);
+}

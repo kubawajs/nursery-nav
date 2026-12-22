@@ -33,7 +33,25 @@ export class InstitutionListItemDto {
     isAvailable: boolean;
 
     @ApiProperty()
+    capacity: number;
+
+    @ApiProperty()
+    kidsEnrolled: number;
+
+    @ApiProperty()
+    openingHours: string;
+
+    @ApiProperty()
     city: string;
+
+    @ApiProperty()
+    street: string;
+
+    @ApiProperty()
+    houseNumber: string;
+
+    @ApiProperty()
+    localNumber: string;
 
     @ApiProperty()
     rating: number;

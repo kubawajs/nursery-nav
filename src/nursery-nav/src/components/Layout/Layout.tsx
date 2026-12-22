@@ -1,12 +1,12 @@
-import { ThemeProvider } from "@emotion/react";
-import { theme } from "../../shared/theme";
 import React from "react";
-import Navigation from "../Navigation/Navigation";
 import { Outlet } from "react-router-dom";
-import { Grid2 } from "@mui/material";
+import { CssBaseline } from "@mui/material";
+import { ThemeProvider } from "@mui/material/styles";
 import { HelmetProvider } from "react-helmet-async";
-import ContactUs from "../ContactUs/ContactUs";
 import { SpeedInsights } from '@vercel/speed-insights/react';
+
+import Navigation from "../Navigation/Navigation";
+import { theme } from "../../shared/theme";
 
 export const InstitutionContext = React.createContext({
     institutionIds: [] as number[],
@@ -19,13 +19,11 @@ export default function Layout() {
     return (
         <InstitutionContext.Provider value={{ institutionIds, setInstitutionIds }}>
             <ThemeProvider theme={theme}>
+                <CssBaseline />
                 <HelmetProvider>
                     <SpeedInsights />
                     <Navigation />
-                    <Grid2 container>
-                        <Outlet />
-                    </Grid2>
-                    <ContactUs />
+                    <Outlet />
                 </HelmetProvider>
             </ThemeProvider>
         </InstitutionContext.Provider>

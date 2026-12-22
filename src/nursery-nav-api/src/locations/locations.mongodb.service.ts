@@ -26,7 +26,8 @@ export class LocationsMongoDbService {
     }
 
     async findAll(): Promise<LocationDto[]> {
-        const CACHE_KEY = 'locations:all';
+        // Change the version when the location shape changes, so old cached entries are not served
+        const CACHE_KEY = 'locations:all:v2';
 
         try {
             // Try to get from cache
@@ -45,6 +46,8 @@ export class LocationsMongoDbService {
                     id: 1,
                     institutionType: 1,
                     'address.pin': 1,
+                    basicPricePerMonth: 1,
+                    basicPricePerHour: 1,
                     _id: 0
                 })
                 .lean()
@@ -54,7 +57,9 @@ export class LocationsMongoDbService {
                 institutionType: location.institutionType as InstitutionType,
                 id: location.id,
                 longitude: location.address?.pin?.longitude,
-                latitude: location.address?.pin?.latitude
+                latitude: location.address?.pin?.latitude,
+                basicPricePerMonth: location.basicPricePerMonth,
+                basicPricePerHour: location.basicPricePerHour
             }));
 
             // Set cache with explicit TTL
@@ -71,6 +76,8 @@ export class LocationsMongoDbService {
                     id: 1,
                     institutionType: 1,
                     'address.pin': 1,
+                    basicPricePerMonth: 1,
+                    basicPricePerHour: 1,
                     _id: 0
                 })
                 .lean()
@@ -80,7 +87,9 @@ export class LocationsMongoDbService {
                 institutionType: location.institutionType as InstitutionType,
                 id: location.id,
                 longitude: location.address?.pin?.longitude,
-                latitude: location.address?.pin?.latitude
+                latitude: location.address?.pin?.latitude,
+                basicPricePerMonth: location.basicPricePerMonth,
+                basicPricePerHour: location.basicPricePerHour
             }));
         }
     }

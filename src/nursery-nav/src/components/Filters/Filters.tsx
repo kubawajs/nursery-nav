@@ -1,21 +1,12 @@
-import { useState } from "react";
-import { generatePath, useNavigate, useSearchParams } from "react-router-dom";
+import { Autocomplete, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import { useSearchParams } from "react-router-dom";
 
-import { FormControlLabel, Autocomplete, TextField, debounce, RadioGroup, Stack } from "@mui/material";
-import Radio from '@mui/material/Radio';
-import FormControl from '@mui/material/FormControl';
-import FormLabel from '@mui/material/FormLabel';
-
-import { getInstitutionAutocomplete } from "../../api/InstitutionsFetcher";
 import { getCitiesResponse } from "../../api/CitiesFetcher";
-
-import PathConstants from "../../shared/pathConstants";
-import { InstitutionAutocomplete, InstitutionType } from "../../shared/nursery.interface";
+import { InstitutionType } from "../../shared/nursery.interface";
 
 interface FiltersProps {
     defaultVoivodeship?: string;
     defaultCity?: string;
-    isMobile?: boolean;
     citiesResponse?: getCitiesResponse[];
 }
 
@@ -43,11 +34,8 @@ const voivodeships = [
     'ZACHODNIOPOMORSKIE',
 ] as const;
 
-export default function Filters({ defaultVoivodeship, defaultCity, isMobile, citiesResponse }: FiltersProps) {
+export default function Filters({ defaultVoivodeship, defaultCity, citiesResponse }: FiltersProps) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const navigate = useNavigate();
-
-    const [institutionsAutocomplete, setInstitutionsAutocomplete] = useState<InstitutionAutocomplete[]>([]);
 
     const citiesSource = Array.isArray(citiesResponse) ? citiesResponse : [];
 
@@ -61,45 +49,17 @@ export default function Filters({ defaultVoivodeship, defaultCity, isMobile, cit
             return uniqueCities;
         }, []);
 
-    const getAutocompleteData = async (value: string) => {
-        const institutions = await getInstitutionAutocomplete(value);
-        setInstitutionsAutocomplete(institutions.map(institution => ({ name: institution.name, id: institution.id })));
-    }
-
-    const onInputChange = (_event: any, value: string | null) => {
-        value ? getAutocompleteData(value) : setInstitutionsAutocomplete([]);
-    }
-
-    const goToDetails = (_event: any, value: InstitutionAutocomplete | null) => {
-        if (value) {
-            navigate(generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(value.id) }));
+    const handleInstitutionTypeFilter = (value: string | null) => {
+        // The group sends null when the selected button is pressed again
+        if (!value) {
+            return;
         }
-    }
-
-    const handleInstitutionTypeFilter = (value: string) => {
         value === 'ALL' ? searchParams.delete('insType') : searchParams.set('insType', value);
         setSearchParams(searchParams);
     }
 
     return (
-        <Stack
-            spacing={2}
-            direction={isMobile ? 'column' : 'row'}
-            p={1}
-            sx={{ alignItems: 'center' }}
-        >
-            <Autocomplete
-                disablePortal
-                onChange={goToDetails}
-                onInputChange={debounce(onInputChange, 250)}
-                options={institutionsAutocomplete}
-                getOptionKey={(option) => option.id}
-                getOptionLabel={(option) => option.name}
-                noOptionsText="Wpisz nazwę żłobka lub klubu dziecięcego"
-                renderInput={(params) => <TextField {...params} label="Nazwa żłobka" />}
-                size="small"
-                sx={{ width: 400, maxWidth: '100%' }}
-            />
+        <>
             {!defaultCity &&
                 <Autocomplete
                     id="cityFilter"
@@ -119,7 +79,7 @@ export default function Filters({ defaultVoivodeship, defaultCity, isMobile, cit
                     }}
                     renderInput={(params) => <TextField {...params} label="Miasto" />}
                     size="small"
-                    sx={{ width: 300, maxWidth: '100%' }}
+                    sx={{ flex: { md: '1 1 160px' } }}
                 />
             }
 
@@ -139,30 +99,21 @@ export default function Filters({ defaultVoivodeship, defaultCity, isMobile, cit
                     }}
                     renderInput={(params) => <TextField {...params} label="Województwo" />}
                     size="small"
-                    sx={{ width: 300, maxWidth: '100%' }}
+                    sx={{ flex: { md: '1 1 160px' } }}
                 />
             }
 
-            <FormControl>
-                <FormLabel id="demo-row-radio-buttons-group-label">Typ placówki</FormLabel>
-                <RadioGroup
-                    row
-                    aria-labelledby="demo-row-radio-buttons-group-label"
-                    name="row-radio-buttons-group"
-                    defaultValue='ALL'
-                    value={searchParams.get('insType') || 'ALL'}
-                    onChange={(_event, value) => handleInstitutionTypeFilter(value)}>
-                    <FormControlLabel value={InstitutionType.NURSERY} control={<Radio />} label="Żłobek" />
-                    <FormControlLabel value={InstitutionType.CHILDCLUB} control={<Radio />} label="Klub dziecięcy" />
-                    <FormControlLabel value="ALL" control={<Radio />} label="Wszystkie" />
-                </RadioGroup>
-            </FormControl>
-            {/* <RangeSlider handleChangeCommited={(_event, value) => {
-                value[0] && searchParams.set('priceMin', value[0].toString());
-                value[1] && searchParams.set('priceMax', value[1].toString());
-                setSearchParams(searchParams);
-            }} /> */}
-        </Stack>
+            <ToggleButtonGroup
+                exclusive
+                aria-label="Typ placówki"
+                value={searchParams.get('insType') || 'ALL'}
+                onChange={(_event, value) => handleInstitutionTypeFilter(value)}
+                sx={{ '& .MuiToggleButton-root': { flex: { xs: 1, md: 'none' } } }}
+            >
+                <ToggleButton value="ALL">Wszystkie</ToggleButton>
+                <ToggleButton value={InstitutionType.NURSERY}>Żłobki</ToggleButton>
+                <ToggleButton value={InstitutionType.CHILDCLUB}>Kluby dziecięce</ToggleButton>
+            </ToggleButtonGroup>
+        </>
     );
 }
-

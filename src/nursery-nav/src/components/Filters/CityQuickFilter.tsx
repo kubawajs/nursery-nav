@@ -1,42 +1,41 @@
-import { Button, Link, Stack } from "@mui/material";
-import { generatePath } from "react-router-dom";
+import { Button, Stack } from "@mui/material";
+import { generatePath, useLocation } from "react-router-dom";
 import PathConstants from "../../shared/pathConstants";
 
+const majorCities = [
+    ['Poznań', 'WIELKOPOLSKIE'],
+    ['Wrocław', 'DOLNOŚLĄSKIE'],
+    ['Gdańsk', 'POMORSKIE'],
+    ['Kraków', 'MAŁOPOLSKIE'],
+    ['Warszawa', 'MAZOWIECKIE'],
+    ['Łódź', 'ŁÓDZKIE'],
+];
+
 export default function CityQuickFilters() {
-    const majorCities = [
-        ['POZNAŃ', 'WIELKOPOLSKIE'],
-        ['WROCŁAW', 'DOLNOŚLĄSKIE'],
-        ['GDAŃSK', 'POMORSKIE'],
-        ['KRAKÓW', 'MAŁOPOLSKIE'],
-        ['WARSZAWA', 'MAZOWIECKIE'],
-        ['ŁÓDŹ', 'ŁÓDZKIE'],
-    ]
+    const { pathname } = useLocation();
+    const currentPath = decodeURI(pathname);
 
     return (
-        <Stack
-            spacing={2}
-            pb={1}
-            direction={'row'}
-            flexWrap='wrap'
-            useFlexGap
-            justifyContent='center'>
-            {
-                majorCities.map(city => {
-                    const cityName = city[0];
-                    const voivodeship = city[1];
-                    return (
-                        <Button
-                            component={Link}
-                            key={cityName}
-                            href={generatePath(PathConstants.INSTITUTION_BY_CITY, { voivodeship, city: cityName })}
-                            variant="contained"
-                            color="secondary"
-                        >
-                            {cityName}
-                        </Button>
-                    );
-                })
-            }
-        </Stack >
-    )
+        <Stack direction='row' flexWrap='wrap' useFlexGap spacing={0.5}>
+            {majorCities.map(([cityName, voivodeship]) => {
+                const path = generatePath(PathConstants.INSTITUTION_BY_CITY, { voivodeship, city: cityName.toUpperCase() });
+                const isCurrent = decodeURI(path) === currentPath;
+                return (
+                    <Button
+                        key={cityName}
+                        href={path}
+                        color="inherit"
+                        aria-current={isCurrent ? 'page' : undefined}
+                        sx={{
+                            fontSize: '0.9375rem',
+                            px: 1.75,
+                            bgcolor: isCurrent ? { xs: 'primary.light', md: 'rgba(255, 255, 255, 0.16)' } : undefined
+                        }}
+                    >
+                        {cityName}
+                    </Button>
+                );
+            })}
+        </Stack>
+    );
 }

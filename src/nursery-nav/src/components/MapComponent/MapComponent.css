@@ -1,36 +1,21 @@
 @import 'leaflet/dist/leaflet.css';
 
-.marker-cluster-small {
-	background-image: linear-gradient(to right, #3e73b0, #315292);
-	color: #fff;
+.leaflet-container {
+	font-family: inherit;
 }
 
-.marker-cluster-small div {
-	font-family: 'Roboto Latin', sans-serif;
-	font-weight: bold;
-	font-size: medium;
-	background-image: linear-gradient(to right, #3e73b0, #315292);
-}
-
-.marker-cluster-medium {
-	background-image: linear-gradient(to right, #315292, #0d0c1d);
-	background-color: #315292;
-	color: #fff;
-}
-
-.marker-cluster-medium div {
-	font-family: 'Roboto Latin', sans-serif;
-	font-weight: bold;
-	background-image: linear-gradient(to right, #315292, #0d0c1d);
-}
-
+.marker-cluster-small,
+.marker-cluster-medium,
 .marker-cluster-large {
-	background-color: #0d0c1d;
-	color: #fff;
+	background-color: rgba(44, 75, 135, 0.22);
 }
 
+.marker-cluster-small div,
+.marker-cluster-medium div,
 .marker-cluster-large div {
-	font-family: 'Roboto Latin', sans-serif;
-	font-weight: bold;
-	background-color: #0d0c1d;
+	background-color: #2c4b87;
+	color: #fff;
+	font-family: Figtree, 'Segoe UI', sans-serif;
+	font-size: 0.8125rem;
+	font-weight: 700;
 }
