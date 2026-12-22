@@ -43,6 +43,8 @@ df['institutionType'] = df['institutionType'].map({'Żłobek': 'NURSERY', 'Klub 
 # Convert TAK/NIE to boolean
 df['isAdaptedToDisabledChildren'] = df['isAdaptedToDisabledChildren'].map({'TAK': True, 'NIE': False})
 df['businessActivitySuspended'] = df['businessActivitySuspended'].map({'TAK': True, 'NIE': False})
+df['meetsEntryStandards'] = df['meetsEntryStandards'].map({'TAK': True, 'NIE': False})
+df['meetsOperatingStandards'] = df['meetsOperatingStandards'].map({'TAK': True, 'NIE': False})
 
 # Convert price columns
 # df['basicPricePerMonth'] = df['basicPricePerMonth'].str.replace(' zł', '').astype(float)
@@ -54,6 +56,10 @@ df['businessActivitySuspended'] = df['businessActivitySuspended'].map({'TAK': Tr
 
 # Convert to array column
 df['discounts'] = df['discounts'].str.split('Zniżka - ').str[1:]
+
+# Save the list of cities, which the API keeps in a separate collection
+cities = df[['voivodeship', 'county', 'community', 'city']].drop_duplicates()
+cities.to_json(input_file.replace('.csv', '-cities.json'), orient='records', force_ascii=False)
 
 # Build objects
 df['operatingEntity'] = df.apply(lambda row: OperatingEntity(row['operatingEntityName'], row['operatingEntityCity'], row['operatingEntityStreet'], row['operatingEntityHouseNumber'], row['operatingEntityLocalNumber'], row['operatingEntityPostalCode'], row['operatingEntityNIP'], row['operatingEntityREGON'], row['operatingEntityRegNoPosition'], row['operatingEntityWebsite']), axis=1)

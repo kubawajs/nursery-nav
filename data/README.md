@@ -12,8 +12,23 @@ Script that enriches the original data with geolocalization data from Google Geo
 ### Run script
 
 ```bash
-python enrich-data.py
+python enrich-data.py file-name.csv column-name-mapping.txt [previous-file-enriched.csv]
 ```
+
+With a previous enriched file, coordinates are reused for institutions whose address has not changed. The remaining gaps are filled by Google when the `GOOGLE_MAPS_API_KEY` environment variable is set, or by `geocode.py` without a key. Rows left without coordinates are listed in a `-broken.csv` file.
+
+## geocode.py
+
+Script that fills in the coordinates still missing in the enriched file, without an API key. It downloads the official Polish address points once ([Overture Maps](https://overturemaps.org), about 8.6 million addresses, public domain) into `data/.cache` and matches the addresses offline. Delete `data/.cache` to get a newer release.
+
+### Run script
+
+```bash
+pip install pandas pyarrow
+python geocode.py file-name-enriched.csv
+```
+
+Add `--check` to compare the results with the coordinates already in the file instead of changing it. Institutions that are not found have no pin on the map and are listed in a `-broken.csv` file.
 
 ## convert-data-json.py
 
@@ -66,8 +81,21 @@ Script that converts data from CSV into JSON file with given structure:
 ### Run script
 
 ```bash
-python convert-to-json.py file-name.csv
+python convert-to-json.py file-name-enriched.csv
 ```
+
+It also writes a `-cities.json` file with the content of the `cities` collection.
+
+## Load the data into MongoDB
+
+`--drop` replaces the whole collection, so back up the database with `mongodump` first. The API creates the indexes again when it starts.
+
+```bash
+mongoimport --uri "$MONGODB_URI" --collection institutions --drop --jsonArray file-name-enriched.json
+mongoimport --uri "$MONGODB_URI" --collection cities --drop --jsonArray file-name-enriched-cities.json
+```
+
+The API serves cached results until `CACHE_TTL` expires or the Redis cache is cleared. Set `VITE_APP_DATA_SOURCE_UPDATE_DATE` in the frontend to the date of the new data.
 
 ## compare-data.py
 
@@ -81,8 +109,8 @@ python compare-data.py file1.csv file2.csv
 
 ## generate-sitemap.py
 
-Script that generates sitemap file for given number of institutions.
+Script that generates sitemap file for the institutions in the enriched CSV file.
 
 ```bash
-python generate.py domain number_of_institutions
+python generate-sitemap.py domain file-name-enriched.csv
 ```
