@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { CircularProgress, Grid2 } from "@mui/material";
+import { Link as RouterLink, useParams } from "react-router-dom";
+import { Button } from "@mui/material";
+import { FormatListBulleted } from "@mui/icons-material";
 
 import FiltersBar from "../components/Filters/FiltersBar";
 import MapComponent from "../components/MapComponent/MapComponent";
 import ListComponent from "../components/ListComponent/ListComponent";
+import Loader from "../components/Layout/Loader";
+import SplitView from "../components/Layout/SplitView";
 import Metadata from "../components/Metadata/Metadata";
 
 import { getLocations } from "../api/LocationsFetcher";
 
 import { LocationResponse } from "../shared/nursery.interface";
+import PathConstants from "../shared/pathConstants";
 
 export default function MapPage() {
     const { voivodeship, city } = useParams<{ voivodeship: string | undefined, city: string | undefined }>();
@@ -26,7 +30,6 @@ export default function MapPage() {
 
     const [locations, setLocations] = useState<LocationResponse[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [isMapLoaded, setIsMapLoaded] = useState(false);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -40,19 +43,37 @@ export default function MapPage() {
     return (
         <>
             <Metadata title={title} description={description} image={image} url={window.location.href} />
-            <Grid2 size={{ xs: 12 }} zIndex={19}>
-                <FiltersBar defaultVoivodeship={voivodeship} defaultCity={city} />
-            </Grid2>
-            <Grid2 size={{ xs: 12, md: 6 }} sx={{ display: { xs: 'none', md: 'block' } }}>
-                <ListComponent defaultVoivodeship={voivodeship} defaultCity={city} />
-            </Grid2>
-            <Grid2 size={{ xs: 12, md: 6 }}>
-                {(isLoading && !isMapLoaded) ?
-                    <CircularProgress />
-                    :
-                    <MapComponent locations={locations} setIsMapLoaded={setIsMapLoaded} />
+            <SplitView
+                top={<FiltersBar defaultVoivodeship={voivodeship} defaultCity={city} />}
+                content={<ListComponent defaultVoivodeship={voivodeship} defaultCity={city} />}
+                map={
+                    <>
+                        {isLoading ? <Loader /> : <MapComponent locations={locations} />}
+                        <Button
+                            component={RouterLink}
+                            to={PathConstants.HOME}
+                            variant="contained"
+                            startIcon={<FormatListBulleted />}
+                            sx={{
+                                display: { md: 'none' },
+                                position: 'absolute',
+                                bottom: 32,
+                                left: '50%',
+                                transform: 'translateX(-50%)',
+                                zIndex: 1000,
+                                minHeight: 50,
+                                px: 3,
+                                borderRadius: '25px',
+                                fontSize: '1rem',
+                                boxShadow: '0 6px 20px rgba(20, 26, 46, 0.35)'
+                            }}
+                        >
+                            Lista
+                        </Button>
+                    </>
                 }
-            </Grid2>
+                mobileView="map"
+            />
         </>
     );
 }

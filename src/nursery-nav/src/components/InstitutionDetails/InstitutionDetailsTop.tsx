@@ -1,10 +1,11 @@
-import { Breadcrumbs, Typography, Button, Box, Stack, Link } from "@mui/material";
-import { Institution, InstitutionType } from "../../shared/nursery.interface";
+import { Breadcrumbs, Typography, Button, Stack, Link } from "@mui/material";
+import { ArrowBackIosNew } from "@mui/icons-material";
+import { Institution } from "../../shared/nursery.interface";
 import { generatePath, useNavigate } from "react-router-dom";
 import PathConstants from "../../shared/pathConstants";
+import { formatCity } from "../../shared/format";
 
 export default function InstitutionDetailsTop(institution: Institution) {
-    const mainColor = institution.institutionType === InstitutionType.NURSERY ? 'primary' : 'secondary';
     const navigate = useNavigate();
 
     const handleBackButton = () => {
@@ -16,16 +17,15 @@ export default function InstitutionDetailsTop(institution: Institution) {
     };
 
     return (
-        <Box p={1}>
-            <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                <Breadcrumbs aria-label="breadcrumb">
-                    <Link href={generatePath(`${PathConstants.HOME}/institutions/${institution.address.voivodeship}`)} color="inherit" variant="overline">{institution.address.voivodeship}</Link>
-                    <Typography color="text.light" variant="overline">{institution.address.county}</Typography>
-                    <Link href={generatePath(`${PathConstants.HOME}?city=${institution.address.city}`)} variant="overline" underline="none">{institution.address.city}</Link>
-                </Breadcrumbs>
-
-                <Button variant="contained" color={mainColor} onClick={handleBackButton}>Powrót</Button>
-            </Stack>
-        </Box>
+        <Stack direction="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" columnGap={2}>
+            <Button startIcon={<ArrowBackIosNew sx={{ fontSize: '0.875rem !important' }} />} onClick={handleBackButton} sx={{ ml: -1.5 }}>
+                Wróć do listy
+            </Button>
+            <Breadcrumbs aria-label="Lokalizacja" sx={{ fontSize: '0.875rem' }}>
+                <Link href={generatePath(`${PathConstants.HOME}/institutions/${institution.address.voivodeship}`)} color="inherit" textTransform="lowercase">{institution.address.voivodeship}</Link>
+                <Typography fontSize="inherit">{institution.address.county}</Typography>
+                <Link href={generatePath(`${PathConstants.HOME}?city=${institution.address.city}`)}>{formatCity(institution.address.city)}</Link>
+            </Breadcrumbs>
+        </Stack>
     );
 }

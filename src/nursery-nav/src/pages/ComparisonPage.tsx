@@ -1,9 +1,10 @@
 import { useSearchParams } from "react-router-dom";
-import { Box, Container, Grid2, Stack, Typography } from "@mui/material";
+import { Button, Container, Stack, Typography } from "@mui/material";
+import { ArrowBackIosNew } from "@mui/icons-material";
 
 import Comparison from "../components/Comparison/Comparison";
 import Metadata from "../components/Metadata/Metadata";
-
+import PathConstants from "../shared/pathConstants";
 
 export default function ComparisonPage() {
     const title = `Porównanie Żłobków i Klubów Dziecięcych | ${import.meta.env.VITE_APP_NAME}`;
@@ -20,24 +21,23 @@ export default function ComparisonPage() {
     return (
         <>
             <Metadata title={title} description={description} image={image} url={title} />
-            <Grid2 size={{ xs: 12 }}>
-                {displayError &&
-                    <Container fixed>
-                        <Stack direction="column" justifyContent="center" alignItems="center" height="80vh">
-                            <Typography variant="h1">{heading}</Typography>
-                        </Stack>
-                    </Container>
-                }
-
-                {!displayError &&
+            <Container component="main" maxWidth="xl" sx={{ py: { xs: 3, md: 5 } }}>
+                {displayError ? (
+                    <Stack alignItems="center" textAlign="center" gap={2} py={10}>
+                        <Typography variant="h1">{heading}</Typography>
+                        <Typography color="text.secondary">Dodaj placówki przyciskiem „Porównaj” na liście.</Typography>
+                        <Button variant="contained" href={PathConstants.HOME}>Przejdź do listy</Button>
+                    </Stack>
+                ) : (
                     <>
-                        <Box display='flex' justifyContent='center' pt={2}>
-                            <Typography variant="h1">Porównanie placówek</Typography>
-                        </Box>
+                        <Button href={PathConstants.HOME} startIcon={<ArrowBackIosNew sx={{ fontSize: '0.875rem !important' }} />} sx={{ ml: -1.5 }}>
+                            Wróć do listy
+                        </Button>
+                        <Typography variant="h1" mt={1} mb={3}>Porównanie placówek</Typography>
                         <Comparison ids={institutionIds} />
                     </>
-                }
-            </Grid2>
+                )}
+            </Container>
         </>
     );
 }

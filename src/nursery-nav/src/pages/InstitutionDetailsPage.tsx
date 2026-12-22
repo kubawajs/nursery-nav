@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CircularProgress, Grid2 } from "@mui/material";
 
 import MapComponent from "../components/MapComponent/MapComponent";
+import Loader from "../components/Layout/Loader";
+import SplitView from "../components/Layout/SplitView";
 import Metadata from "../components/Metadata/Metadata";
 import InstitutionDetails from "../components/InstitutionDetails/InstitutionDetails";
 
@@ -16,7 +17,6 @@ export default function InstitutionDetailsPage() {
     const [locations, setLocations] = useState<LocationResponse[]>([]);
     const [selectedInstitution, setSelectedInstitution] = useState<Institution | null>(null);
     const [isLoading, setIsLoading] = useState(true);
-    const [isMapLoaded, setIsMapLoaded] = useState(false);
 
     useEffect(() => {
         const fetchInstitution = async () => {
@@ -48,12 +48,11 @@ export default function InstitutionDetailsPage() {
     return (
         <>
             <Metadata title={title} description={description} image={image} url={title} />
-            <Grid2 size={{ xs: 12, md: 6 }}>
-                {selectedInstitution && <InstitutionDetails {...selectedInstitution} />}
-            </Grid2>
-            <Grid2 size={{ xs: 12, md: 6 }} display={{ xs: "none", md: "block" }}>
-                {(isLoading && !isMapLoaded) ? <CircularProgress /> : <MapComponent locations={locations} setIsMapLoaded={setIsMapLoaded} />}
-            </Grid2>
+            <SplitView
+                content={selectedInstitution ? <InstitutionDetails {...selectedInstitution} /> : <Loader />}
+                map={isLoading ? <Loader /> : <MapComponent locations={locations} />}
+                mobileView="content"
+            />
         </>
     );
 }

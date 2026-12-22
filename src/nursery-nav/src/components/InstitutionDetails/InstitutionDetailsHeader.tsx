@@ -1,69 +1,63 @@
-import { Box, Chip, Paper, Rating, Stack, Typography } from "@mui/material";
-import { Institution, InstitutionType } from "../../shared/nursery.interface";
-import { Accessible, CurrencyExchange, DinnerDining, FmdGood, MoreTime, Payments } from "@mui/icons-material";
-import PropTypes from "prop-types";
+import { Box, Paper, Rating, Stack, Typography } from "@mui/material";
+import { Accessible } from "@mui/icons-material";
 
-function PriceWithLabel(label: string, icon: PropTypes.ReactComponentLike, color: string, price?: number) {
-    const Icon = icon;
-    const iconColor = color + '.dark';
-    return (price && price > 0 && (
-        <Paper elevation={0}>
-            <Stack direction='column' justifyContent='center' alignItems='center'>
-                <Icon fontSize='large' sx={{ color: iconColor }} />
-                <Typography variant="subtitle1">
-                    {price.toFixed(2)} PLN
-                </Typography>
-                <Typography variant="caption">
-                    {label}
-                </Typography>
-            </Stack>
-        </Paper>
-    )) || null;
+import InstitutionTypeChip from "../InstitutionTypeChip/InstitutionTypeChip";
+import { Institution } from "../../shared/nursery.interface";
+import { formatCity, formatPrice, formatStreet } from "../../shared/format";
+
+function getPrices(institution: Institution) {
+    return [
+        { label: 'miesięcznie', price: institution.basicPricePerMonth },
+        { label: 'za godzinę', price: institution.basicPricePerHour },
+        { label: 'pobyt powyżej 10 godzin', price: institution.extendedStayOver10H },
+        { label: 'wyżywienie za miesiąc', price: institution.foodPricePerMonth },
+        { label: 'wyżywienie za dzień', price: institution.foodPricePerDay },
+    ].filter((item): item is { label: string, price: number } => Boolean(item.price && item.price > 0));
 }
 
 export default function InstitutionDetailsHeader(institution: Institution) {
-    const mainColor = institution.institutionType === InstitutionType.NURSERY ? 'primary' : 'secondary';
-    const institutionType = institution.institutionType === InstitutionType.NURSERY ? 'ŻŁOBEK' : 'KLUB DZIECIĘCY';
-    const backgroundColor = mainColor + '.light';
+    const prices = getPrices(institution);
+    const address = [formatStreet(institution.address), formatCity(institution.address.city)].filter(Boolean).join(', ');
 
     return (
-        <Box p={2}>
-            <Paper elevation={2} sx={{ padding: 0 }}>
-                <Box>
-                    <Paper elevation={0} sx={{ backgroundColor: backgroundColor }}>
-                        <Stack direction='row' justifyContent='space-between' alignItems='center' spacing={1} pt={2}>
-                            <Stack direction='row' alignItems='center' spacing={1}>
-                                <Chip label={institutionType} color={mainColor} />
-                                {institution.isAdaptedToDisabledChildren && <Chip label={<Accessible fontSize='small' />} color="info" />}
-                            </Stack>
-                            {institution.rating && <Rating name="read-only" value={institution.rating} precision={0.1} readOnly />}
-                        </Stack>
-                        <Stack pt={2}>
-                            <Typography variant="h1" typography="h3">{institution.name}</Typography>
-                        </Stack>
-                        <Box pt={1}>
-                            <Typography variant="subtitle1" color="text.secondary">
-                                <FmdGood />{institution.address.city}
-                            </Typography>
-                        </Box>
-                    </Paper>
+        <>
+            <Stack gap={1.25}>
+                <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1.5}>
+                    <InstitutionTypeChip institutionType={institution.institutionType} />
+                    {institution.isAdaptedToDisabledChildren && (
+                        <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <Accessible sx={{ fontSize: '1rem' }} />Dostosowany do dzieci z niepełnosprawnościami
+                        </Typography>
+                    )}
+                    {institution.rating && <Rating size="small" value={institution.rating} precision={0.1} readOnly />}
+                </Stack>
+                <Typography variant="h1" sx={{ fontSize: { xs: '1.75rem', md: '2.125rem' }, overflowWrap: 'anywhere', textWrap: 'balance' }}>
+                    {institution.name}
+                </Typography>
+                <Typography color="text.secondary">{address}</Typography>
+            </Stack>
+            {prices.length > 0 ? (
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 2 }}>
+                    {prices.map(({ label, price }, index) => (
+                        <Paper
+                            key={label}
+                            variant={index === 0 ? 'elevation' : 'outlined'}
+                            elevation={0}
+                            sx={{
+                                borderRadius: '16px',
+                                px: 2.5,
+                                py: 2.25,
+                                ...(index === 0 && { bgcolor: 'primary.main', color: 'primary.contrastText' })
+                            }}
+                        >
+                            <Typography component="p" sx={{ fontSize: '1.75rem', fontWeight: 700, lineHeight: 1.2 }}>{formatPrice(price)}</Typography>
+                            <Typography fontSize="0.9375rem" color={index === 0 ? 'inherit' : 'text.secondary'}>{label}</Typography>
+                        </Paper>
+                    ))}
                 </Box>
-                <Box pt={2}>
-                    <Stack
-                        direction="row"
-                        justifyContent='center'
-                        alignItems='center'
-                        textAlign='center'
-                        gap={{ xs: 1, sm: 2, md: 3 }}
-                    >
-                        {PriceWithLabel('miesiąc', Payments, mainColor, institution.basicPricePerMonth)}
-                        {PriceWithLabel('godzina', CurrencyExchange, mainColor, institution.basicPricePerHour)}
-                        {PriceWithLabel('pobyt powyżej 10h', MoreTime, mainColor, institution.extendedStayOver10H)}
-                        {PriceWithLabel('wyżywienie / miesiąc', DinnerDining, mainColor, institution.foodPricePerMonth)}
-                        {PriceWithLabel('wyżywienie / dzień', DinnerDining, mainColor, institution.foodPricePerDay)}
-                    </Stack>
-                </Box>
-            </Paper>
-        </Box >
+            ) : (
+                <Typography color="text.secondary">Brak informacji o cenie.</Typography>
+            )}
+        </>
     );
 }

@@ -1,25 +1,46 @@
-.map-pin-icon {
-    width: 25px;
-    height: 25px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    box-shadow: 0 0 10px 0 rgba(0, 0, 0, 0.1);
-    cursor: pointer;
-    transition: all 0.3s;
-    font-size: small;
-    padding: 5px;
-}
-
-.map-pin-icon-nursery {
-    background-image: linear-gradient(to right, #4580c4, #315292);
-}
-
-.map-pin-icon-childclub {
-    background-image: linear-gradient(to right, #c44580, #6f365d);
-}
-
 .map-pin-div-icon {
-    border: 0;
-    background: none;
+	border: 0;
+	background: none;
+}
+
+.map-pin {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	display: flex;
+	align-items: center;
+	height: 32px;
+	padding: 0 11px;
+	border: 2px solid #fff;
+	border-radius: 18px;
+	box-shadow: 0 2px 8px rgba(20, 26, 46, 0.25);
+	color: #fff;
+	font-family: Figtree, 'Segoe UI', sans-serif;
+	font-size: 0.875rem;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+.map-pin-nursery {
+	background: #2c4b87;
+}
+
+.map-pin-childclub {
+	background: #b83272;
+}
+
+.map-pin-no-price {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	border-radius: 50%;
+}
+
+.map-pin-selected {
+	background: #141a2e;
+	box-shadow: 0 0 0 4px rgba(20, 26, 46, 0.22);
+}
+
+.leaflet-marker-icon:focus-visible .map-pin {
+	outline: 3px solid #141a2e;
+	outline-offset: 2px;
 }

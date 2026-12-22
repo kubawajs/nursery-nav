@@ -1,17 +1,18 @@
-import { Box, Button, FormControl, InputLabel, List, MenuItem, Paper, Select, SelectChangeEvent, Skeleton, Stack, Typography } from '@mui/material';
-import { ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ListComponentItem } from './ListComponentItem';
-import { Clear, Map, SortByAlpha, TrendingDown, TrendingUp } from '@mui/icons-material';
-import { InstitutionListItem } from '../../shared/nursery.interface';
-import { InstitutionContext } from '../Layout/Layout';
-import { useSearchParams } from 'react-router-dom';
-import {
-	Link as RouterLink,
-	generatePath,
-} from 'react-router-dom';
-import PathConstants from '../../shared/pathConstants';
+import { Box, Button, MenuItem, Select, SelectChangeEvent, Skeleton, Stack, Typography, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
+import { MapOutlined } from '@mui/icons-material';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Link as RouterLink, generatePath, useSearchParams } from 'react-router-dom';
 import InfiniteScroll from 'react-infinite-scroller';
+
+import ComparisonBar from './ComparisonBar';
+import { ListComponentItem } from './ListComponentItem';
+import { InstitutionContext } from '../Layout/Layout';
 import { getInstitutions } from '../../api/InstitutionsFetcher';
+import { InstitutionListItem } from '../../shared/nursery.interface';
+import PathConstants from '../../shared/pathConstants';
+import { pluralize } from '../../shared/format';
+import { SCROLL_PANEL_ID } from '../Layout/SplitView';
 
 interface ListComponentProps {
 	defaultVoivodeship?: string;
@@ -27,7 +28,7 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 	const [pageNum, setPageNum] = useState(2);
 	const [totalPages, setTotalPages] = useState(1);
 	const [totalItems, setTotalItems] = useState(0);
-	const [itemsToCompare, setItemsToCompare] = useState<number[]>([]);
+	const isDesktop = useMediaQuery(useTheme().breakpoints.up('md'), { noSsr: true });
 
 	if (defaultVoivodeship) {
 		searchParams.set('voivodeship', defaultVoivodeship);
@@ -47,22 +48,9 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 		setLoading(false);
 	}, [pageNum, loading, totalPages, searchParams]);
 
-	const institutionItems = useMemo(() => (Array.isArray(institutions) ? institutions : []).map((institution, index) => (
-		<Box key={index}>
-			<ListComponentItem
-				key={institution.id}
-				name={institution.name}
-				id={institution.id}
-				institutionType={institution.institutionType}
-				city={institution.city}
-				basicPricePerHour={institution.basicPricePerHour}
-				basicPricePerMonth={institution.basicPricePerMonth}
-				website={institution.website}
-				phone={institution.phone}
-				email={institution.email}
-				isAdaptedToDisabledChildren={institution.isAdaptedToDisabledChildren}
-				isAvailable={institution.isAvailable}
-				rating={institution.rating} />
+	const institutionItems = useMemo(() => (Array.isArray(institutions) ? institutions : []).map((institution) => (
+		<Box component="li" key={institution.id}>
+			<ListComponentItem institution={institution} />
 		</Box>
 	)), [institutions]);
 
@@ -86,95 +74,76 @@ export default function ListComponent({ defaultVoivodeship, defaultCity }: ListC
 		getData();
 	}, [searchParams, setInstitutionIds]);
 
-	useEffect(() => {
-		const syncItemsToCompare = () => {
-			setItemsToCompare(JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[]);
-		};
-
-		syncItemsToCompare();
-		window.addEventListener('storage', syncItemsToCompare);
-		return () => window.removeEventListener('storage', syncItemsToCompare);
-	}, []);
-
-	const handleChange = useCallback((event: SelectChangeEvent<string>, _child: ReactNode) => {
+	const handleChange = useCallback((event: SelectChangeEvent<string>) => {
 		searchParams.set('sort', event.target.value);
 		setSearchParams(searchParams);
 	}, [searchParams, setSearchParams]);
 
-	const clearComparison = () => {
-		localStorage.removeItem('itemsToCompare');
-		setItemsToCompare([]);
-		window.dispatchEvent(new Event('storage'))
-	};
-
 	return (
-		<Box>
-			<Box display={{ xs: 'flex', md: 'none' }} pt={3} pb={3} justifyContent='center' sx={{ backgroundImage: `url(${"/images/map-mobile-background.png"})` }}>
-				<Button component={RouterLink} to={generatePath(PathConstants.MAP)} variant='contained' color='success'>
-					<Map /> Zobacz na mapie
-				</Button>
-			</Box>
-			<Box>
-				<Paper elevation={0}>
-					<Stack direction={{ xs: 'column', sm: 'row', md: 'column', lg: 'row' }} spacing={1} justifyContent='space-between' alignItems='center'>
-						<Box display='flex' justifyContent='space-around' alignItems='center'>
-							<Button variant='contained' color='success' disabled={itemsToCompare.length < 1 || itemsToCompare.length > 5} href={`${generatePath(PathConstants.COMPARISON)}?ids=${itemsToCompare.join(',')}`}>
-								Porównanie ({itemsToCompare.length}/5)
-							</Button>
-							{itemsToCompare.length > 0 && (
-								<Button variant='contained' color='error' aria-label="Wyczyść porównanie" sx={{ marginLeft: '0.5rem' }} onClick={() => clearComparison()}>
-									<Clear /> Wyczyść
-								</Button>
-							)}
-						</Box>
-
-						{institutions && institutions.length > 0 && (
-							<Typography variant='body2' color="text.secondary" gutterBottom>
-								Znaleziono {totalItems} placówek
-							</Typography>
-						)}
-
-						<FormControl variant="standard" sx={{ m: 1, minWidth: 180 }}>
-							<InputLabel id="sorting-select-label">Sortowanie</InputLabel>
-							<Select
-								labelId="sorting-select-label"
-								id="sorting-select"
-								value={searchParams.get('sort') || 'name-asc'}
-								label="Sortowanie"
-								onChange={handleChange}
-							>
-								<MenuItem value={'price-asc'}><TrendingUp /> Cena rosnąco</MenuItem>
-								<MenuItem value={'price-desc'}><TrendingDown /> Cena malejąco</MenuItem>
-								<MenuItem value={'name-asc'}><SortByAlpha /> Nazwa rosnąco</MenuItem>
-								<MenuItem value={'name-desc'}><SortByAlpha /> Nazwa malejąco</MenuItem>
-							</Select>
-						</FormControl>
-					</Stack>
-				</Paper>
-			</Box>
-			<List component="ul" style={{ overflowY: 'auto', height: '72vh' }}>
-				<InfiniteScroll
-					pageStart={0}
-					loadMore={fetchInstitutions}
-					hasMore={pageNum <= totalPages}
-					useWindow={false}
-					loader={
-						<Stack spacing={2} direction={'column'} p={2} key={0}>
-							<Skeleton variant="rectangular" width='100%' height={150} />
-							<Skeleton variant="rectangular" width='100%' height={150} />
-							<Skeleton variant="rectangular" width='100%' height={150} />
-							<Skeleton variant="rectangular" width='100%' height={150} />
-						</Stack>
-					}
+		<Box sx={{ px: { xs: 2, md: 3 }, pt: 2 }}>
+			<Stack direction="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" columnGap={2} minHeight={48} mb={1}>
+				<Typography variant="h2" component="h1">
+					{totalItems > 0 && `${totalItems.toLocaleString('pl-PL')} ${pluralize(totalItems, 'placówka', 'placówki', 'placówek')}`}
+				</Typography>
+				<Select
+					id="sorting-select"
+					variant="standard"
+					disableUnderline
+					inputProps={{ 'aria-label': 'Sortowanie' }}
+					value={searchParams.get('sort') || 'name-asc'}
+					onChange={handleChange}
+					sx={{ color: 'primary.main', fontWeight: 600, fontSize: '0.875rem' }}
 				>
+					<MenuItem value="name-asc">Nazwa rosnąco</MenuItem>
+					<MenuItem value="name-desc">Nazwa malejąco</MenuItem>
+					<MenuItem value="price-asc">Cena rosnąco</MenuItem>
+					<MenuItem value="price-desc">Cena malejąco</MenuItem>
+				</Select>
+			</Stack>
+			{/* On desktop the panel around the list scrolls, on phones the whole page does */}
+			<InfiniteScroll
+				key={isDesktop ? 'desktop' : 'mobile'}
+				element="div"
+				pageStart={0}
+				loadMore={fetchInstitutions}
+				hasMore={pageNum <= totalPages}
+				useWindow={!isDesktop}
+				getScrollParent={isDesktop ? () => document.getElementById(SCROLL_PANEL_ID) : undefined}
+			>
+				<Stack component="ul" gap={1.75} sx={{ listStyle: 'none', m: 0, p: 0 }}>
 					{institutionItems}
-					{(!institutions || institutions.length === 0) && !loading && (
-						<Box p={2}>
-							<Typography variant='body1'>Brak wyników</Typography>
-						</Box>
-					)}
-				</InfiniteScroll>
-			</List>
-		</Box >
+				</Stack>
+			</InfiniteScroll>
+			{loading && (
+				<Stack gap={1.75} pt={institutions.length > 0 ? 1.75 : 0} aria-label="Ładowanie">
+					{[0, 1, 2, 3].map((index) => <Skeleton key={index} variant="rounded" height={172} sx={{ borderRadius: '16px' }} />)}
+				</Stack>
+			)}
+			{institutions.length === 0 && !loading && (
+				<Typography py={2}>Brak wyników. Zmień filtry, aby zobaczyć inne placówki.</Typography>
+			)}
+			<Stack gap={1.5} sx={{ position: 'sticky', bottom: 0, pt: 1.75, pb: 2, pointerEvents: 'none', '& > *': { pointerEvents: 'auto' } }}>
+				<Button
+					component={RouterLink}
+					to={generatePath(PathConstants.MAP)}
+					startIcon={<MapOutlined />}
+					sx={{
+						display: { md: 'none' },
+						alignSelf: 'center',
+						minHeight: 50,
+						px: 3,
+						borderRadius: '25px',
+						fontSize: '1rem',
+						bgcolor: 'primary.main',
+						color: 'common.white',
+						boxShadow: '0 6px 20px rgba(20, 26, 46, 0.35)',
+						'&:hover': { bgcolor: 'primary.dark' }
+					}}
+				>
+					Mapa
+				</Button>
+				<ComparisonBar />
+			</Stack>
+		</Box>
 	);
 }

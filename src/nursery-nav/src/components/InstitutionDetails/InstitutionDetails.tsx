@@ -1,15 +1,17 @@
-import { Box } from '@mui/material';
+import { Stack } from '@mui/material';
 import InstitutionDetailsHeader from './InstitutionDetailsHeader';
 import InstitutionDetailsDescription from './InstitutionDetailsDescription';
+import InstitutionDetailsLinks from './InstitutionDetailsLinks';
 import InstitutionDetailsTop from './InstitutionDetailsTop';
 import { Institution } from '../../shared/nursery.interface';
 
 export default function InstitutionDetails(institution: Institution) {
 	return (
-		<Box p={1} height='82.4vh'>
-			{institution && <InstitutionDetailsTop {...institution} />}
-			{institution && <InstitutionDetailsHeader {...institution} />}
-			{institution && <InstitutionDetailsDescription {...institution} />}
-		</Box>
+		<Stack gap={2.25} sx={{ px: { xs: 2, md: 4 }, pt: 1.5, pb: 4 }}>
+			<InstitutionDetailsTop {...institution} />
+			<InstitutionDetailsHeader {...institution} />
+			<InstitutionDetailsDescription {...institution} />
+			<InstitutionDetailsLinks {...institution} />
+		</Stack>
 	);
 }

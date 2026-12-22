@@ -13,4 +13,10 @@ export class LocationDto {
 
     @ApiProperty()
     latitude: number;
+
+    @ApiProperty()
+    basicPricePerMonth: number;
+
+    @ApiProperty()
+    basicPricePerHour: number;
 }

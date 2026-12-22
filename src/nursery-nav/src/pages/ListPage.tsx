@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Grid2, CircularProgress, Box, debounce } from "@mui/material";
 
 import ListComponent from "../components/ListComponent/ListComponent";
 import MapComponent from "../components/MapComponent/MapComponent";
 import FiltersBar from "../components/Filters/FiltersBar";
+import Loader from "../components/Layout/Loader";
+import SplitView from "../components/Layout/SplitView";
 import Metadata from "../components/Metadata/Metadata";
 
 import { getLocations } from "../api/LocationsFetcher";
@@ -18,20 +19,9 @@ export default function ListPage() {
         city: string | undefined;
     }>();
 
-    const [isMobile, setIsMobile] = useState(window.innerWidth < 600);
     const [locations, setLocations] = useState<LocationResponse[]>([]);
-    const [isLoading, setIsLoading] = useState(true); // Add loading state
-    const [isMapLoaded, setIsMapLoaded] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
     const [cities, setCities] = useState<getCitiesResponse[]>();
-
-    useLayoutEffect(() => {
-        const handleResize = debounce(() => {
-            setIsMobile(window.innerWidth < 600);
-        }, 150);
-
-        window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
-    }, []);
 
     useEffect(() => {
         const fetchLocations = async () => {
@@ -55,23 +45,12 @@ export default function ListPage() {
     return (
         <>
             <Metadata title={title} description={description} image={image} url={window.location.href} />
-            <Grid2 size={{ xs: 12 }} zIndex={19}>
-                <FiltersBar defaultVoivodeship={voivodeship} defaultCity={city} citiesResponse={cities} />
-            </Grid2>
-            <Grid2 size={{ xs: 12, md: 6 }}>
-                <ListComponent defaultVoivodeship={voivodeship} defaultCity={city} />
-            </Grid2>
-            {!isMobile && (
-                <Grid2 size={{ xs: 12, md: 6 }} sx={{ display: { xs: "none", md: "block" } }}>
-                    {(isLoading && !isMapLoaded) ? (
-                        <Box alignItems="center" justifyContent={"center"} display="flex" height="100%" width="100%">
-                            <CircularProgress />
-                        </Box>
-                    ) : (
-                        <MapComponent locations={locations} setIsMapLoaded={setIsMapLoaded} />
-                    )}
-                </Grid2>
-            )}
+            <SplitView
+                top={<FiltersBar defaultVoivodeship={voivodeship} defaultCity={city} citiesResponse={cities} />}
+                content={<ListComponent defaultVoivodeship={voivodeship} defaultCity={city} />}
+                map={isLoading ? <Loader /> : <MapComponent locations={locations} />}
+                mobileView="content"
+            />
         </>
     );
 }

@@ -1,25 +1,17 @@
-import { useContext, useEffect, useMemo, useState } from 'react';
-import { MapContainer, TileLayer } from 'react-leaflet';
-import {
-	Link as RouterLink,
-	generatePath,
-	useParams,
-} from 'react-router-dom';
+import { useContext, useEffect, useMemo } from 'react';
+import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { useParams } from 'react-router-dom';
 
-import { Box, Button, Container, debounce } from '@mui/material';
 import MarkerClusterGroup from 'react-leaflet-cluster'
 
 import MapPin from '../MapPin/MapPin';
 import { InstitutionContext } from '../Layout/Layout';
-import PathConstants from '../../shared/pathConstants';
-
 import { LocationResponse } from '../../shared/nursery.interface';
 
 import './MapComponent.css';
 
 interface MapComponentProps {
 	locations: LocationResponse[];
-	setIsMapLoaded: (isMapLoaded: boolean) => void;
 }
 
 const attributionText = 'Powered by <a href="https://www.geoapify.com/" target="_blank">Geoapify</a> | <a href="https://openmaptiles.org/" target="_blank">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a> contributors';
@@ -40,13 +32,31 @@ function useFilteredLocations(locations: LocationResponse[], institutionIds: num
 	}, [locations, institutionIds]);
 }
 
-export default function MapComponent({ locations, setIsMapLoaded }: MapComponentProps) {
+function FocusSelected({ latitude, longitude }: { latitude: number, longitude: number }) {
+	const map = useMap();
+
+	useEffect(() => {
+		map.setView([latitude, longitude], 16, { animate: true });
+	}, [map, latitude, longitude]);
+
+	return null;
+}
+
+function FitFiltered({ locations }: { locations: LocationResponse[] }) {
+	const map = useMap();
+
+	useEffect(() => {
+		if (locations.length > 0) {
+			map.fitBounds(locations.map(({ latitude, longitude }) => [latitude, longitude]), { padding: [48, 48], maxZoom: 15 });
+		}
+	}, [map, locations]);
+
+	return null;
+}
+
+export default function MapComponent({ locations }: MapComponentProps) {
 	const { institutionIds } = useContext(InstitutionContext);
 	const { id } = useParams();
-	const [size, setSize] = useState({
-		isXs: window.innerWidth < 600,
-		isSm: window.innerWidth < 900,
-	});
 	const locationsFiltered = useFilteredLocations(locations, institutionIds);
 
 	const selectedLocation = useMemo(() => {
@@ -54,73 +64,38 @@ export default function MapComponent({ locations, setIsMapLoaded }: MapComponent
 		return id ? locs.find((location) => location.id === parseInt(id)) : undefined;
 	}, [id, locations]);
 
-	const markers = useMemo(() => (Array.isArray(locationsFiltered) ? locationsFiltered : [])
-		.filter((location) =>
-			location.latitude != null &&
-			location.longitude != null &&
-			!isNaN(location.latitude) &&
-			!isNaN(location.longitude)
-		)
-		.map((location) => (
-			<MapPin
-				key={location.id}
-				id={location.id}
-				latitude={location.latitude}
-				longitude={location.longitude}
-				institutionType={location.institutionType}
-				selectedLocationLat={selectedLocation?.latitude}
-				selectedLocationLon={selectedLocation?.longitude}
-			/>
-		)), [locationsFiltered, selectedLocation]);
+	const visibleLocations = useMemo(() => locationsFiltered.filter(({ latitude, longitude }) =>
+		latitude != null && longitude != null && !isNaN(latitude) && !isNaN(longitude)
+	), [locationsFiltered]);
 
-	useEffect(() => {
-		const handleResize = debounce(() => {
-			setSize({
-				isXs: window.innerWidth < 600,
-				isSm: window.innerWidth < 900,
-			});
-		}, 200);
+	const markers = useMemo(() => visibleLocations.map((location) => (
+		<MapPin key={location.id} location={location} isSelected={location.id === selectedLocation?.id} />
+	)), [visibleLocations, selectedLocation]);
 
-		window.addEventListener('resize', handleResize);
-		return () => {
-			window.removeEventListener('resize', handleResize);
-			handleResize.clear();
-		}
-	}, []);
+	const isFiltered = locationsFiltered.length < locations.length;
 
 	return (
-		<Box>
-			<Box display={{ xs: 'block', md: 'none' }} zIndex='100' position='fixed' p={1}>
-				<Button component={RouterLink} to={generatePath(PathConstants.HOME)} variant='contained'>
-					Powrót
-				</Button>
-			</Box>
-			<Container style={{ padding: 0 }}>
-				<MapContainer
-					preferCanvas={true}
-					center={[52.5, 19.14]}
-					zoom={size.isXs ? 6 : 7}
-					scrollWheelZoom={true}
-					zoomControl={false}
-					style={{ position: 'fixed', top: 0, bottom: 0, width: size.isSm ? '100%' : '50%' }}
-				>
-					<TileLayer
-						attribution={attributionText}
-						url={mapUrl}
-						maxZoom={20}
-						eventHandlers={{
-							load: () => setIsMapLoaded(true),
-						}}
-					/>
-					<MarkerClusterGroup
-						className="marker-cluster-group"
-						polygonOptions={{ opacity: 0 }}
-						chunkedLoading
-					>
-						{markers}
-					</MarkerClusterGroup>
-				</MapContainer>
-			</Container>
-		</Box>
+		<MapContainer
+			preferCanvas={true}
+			center={[52.1, 19.14]}
+			zoom={window.innerWidth < 600 ? 6 : 7}
+			scrollWheelZoom={true}
+			zoomControl={false}
+			style={{ position: 'absolute', inset: 0, background: 'transparent' }}
+		>
+			<TileLayer attribution={attributionText} url={mapUrl} maxZoom={20} />
+			{selectedLocation?.latitude != null && selectedLocation?.longitude != null && (
+				<FocusSelected latitude={selectedLocation.latitude} longitude={selectedLocation.longitude} />
+			)}
+			{!id && isFiltered && <FitFiltered locations={visibleLocations} />}
+			<MarkerClusterGroup
+				className="marker-cluster-group"
+				polygonOptions={{ opacity: 0 }}
+				chunkedLoading
+				maxClusterRadius={50}
+			>
+				{markers}
+			</MarkerClusterGroup>
+		</MapContainer>
 	);
 }

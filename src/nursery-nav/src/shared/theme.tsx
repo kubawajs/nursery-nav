@@ -1,82 +1,124 @@
 import { createTheme } from '@mui/material/styles';
 
+export const HEADER_HEIGHT = 64;
+
+const headingWeight = 700;
+const border = '#dfe5ef';
+
 export const theme = createTheme({
     palette: {
         mode: 'light',
         primary: {
-            light: '#e6f3fb',
-            main: '#315292',
-            dark: '#0d0c1d',
+            light: '#e4ecfa',
+            main: '#2c4b87',
+            dark: '#1f3666',
+            contrastText: '#ffffff',
         },
         secondary: {
-            light: '#f7e6f0',
-            main: '#c44580',
-            dark: '#6f365d',
+            light: '#fbe4ef',
+            main: '#b83272',
+            dark: '#96245a',
+            contrastText: '#ffffff',
+        },
+        success: {
+            light: '#cfe8d8',
+            main: '#17683c',
         },
         text: {
-            primary: '#0d0c1d',
-            secondary: '#5e5d70',
+            primary: '#141a2e',
+            secondary: '#4a5674',
         },
+        background: {
+            default: '#f5f7fb',
+            paper: '#ffffff',
+        },
+        divider: border,
     },
     spacing: 8,
+    shape: {
+        borderRadius: 12,
+    },
     typography: {
-        fontFamily: [
-            'Roboto',
-            'Caveat',
-            'sans-serif',
-        ].join(','),
-        h1: {
-            fontSize: '2.5rem'
-        },
-        h2: {
-            fontSize: '2rem'
-        },
-        h3: {
-            fontSize: '1.75rem'
-        },
-        h4: {
-            fontSize: '1.5rem'
-        },
-        h5: {
-            fontSize: '1.25rem'
-        },
-        h6: {
-            fontSize: '1rem'
-        },
+        fontFamily: ['Figtree', '"Segoe UI"', 'sans-serif'].join(','),
+        h1: { fontSize: '2.125rem', fontWeight: headingWeight, lineHeight: 1.15 },
+        h2: { fontSize: '1.5rem', fontWeight: headingWeight, lineHeight: 1.25 },
+        h3: { fontSize: '1.25rem', fontWeight: headingWeight, lineHeight: 1.25 },
+        h4: { fontSize: '1.1875rem', fontWeight: headingWeight, lineHeight: 1.25 },
+        h5: { fontSize: '1.125rem', fontWeight: headingWeight, lineHeight: 1.3 },
+        h6: { fontSize: '1rem', fontWeight: 600, lineHeight: 1.4 },
+        button: { fontWeight: 600, textTransform: 'none' },
     },
     components: {
-        MuiAppBar: {
+        MuiButton: {
+            defaultProps: {
+                disableElevation: true,
+            },
             styleOverrides: {
                 root: {
-                    padding: '0',
-                }
-            }
-        },
-        MuiPaper: {
-            styleOverrides: {
-                root: {
-                    padding: '1rem',
+                    minHeight: 44,
+                    borderRadius: 10,
+                    paddingInline: 16,
                 }
             }
         },
         MuiChip: {
             styleOverrides: {
                 root: {
-                    color: '#fff',
+                    borderRadius: 8,
+                    fontWeight: 600,
                 }
             }
         },
-        MuiButton: {
+        MuiDialog: {
             styleOverrides: {
-                contained: {
-                    color: '#fff'
+                paper: {
+                    borderRadius: 16,
+                    padding: 8,
                 }
             }
         },
-        MuiSvgIcon: {
+        MuiOutlinedInput: {
             styleOverrides: {
                 root: {
-                    verticalAlign: 'top',
+                    backgroundColor: '#ffffff',
+                    minHeight: 48,
+                },
+                notchedOutline: {
+                    borderColor: '#cdd5e3',
+                }
+            }
+        },
+        MuiInputLabel: {
+            styleOverrides: {
+                outlined: {
+                    // Centers the label in the taller inputs
+                    '&.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+                        transform: 'translate(14px, 12px) scale(1)',
+                    },
+                }
+            }
+        },
+        MuiToggleButtonGroup: {
+            styleOverrides: {
+                root: {
+                    backgroundColor: '#e9eef7',
+                    padding: 4,
+                }
+            }
+        },
+        MuiToggleButton: {
+            styleOverrides: {
+                root: {
+                    border: 0,
+                    borderRadius: '9px !important',
+                    minHeight: 40,
+                    paddingInline: 14,
+                    color: '#4a5674',
+                    whiteSpace: 'nowrap',
+                    '&.Mui-selected, &.Mui-selected:hover': {
+                        backgroundColor: '#ffffff',
+                        color: '#2c4b87',
+                    },
                 }
             }
         },

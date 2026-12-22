@@ -32,7 +32,13 @@ export interface InstitutionListItem {
 	basicPricePerMonth: number;
 	isAdaptedToDisabledChildren: boolean;
 	isAvailable: boolean;
+	capacity?: number | null;
+	kidsEnrolled?: number | null;
+	openingHours?: string | null;
 	city: string;
+	street?: string | null;
+	houseNumber?: string | null;
+	localNumber?: string | null;
 	rating: number;
 }
 
@@ -87,4 +93,6 @@ export interface LocationResponse {
 	name: string;
 	longitude: number;
 	latitude: number;
+	basicPricePerMonth?: number | null;
+	basicPricePerHour?: number | null;
 }

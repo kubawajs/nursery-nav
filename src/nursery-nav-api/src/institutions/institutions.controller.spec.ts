@@ -34,12 +34,13 @@ describe('InstitutionsController (e2e)', () => {
       isAdaptedToDisabledChildren: true,
       capacity: 50,
       kidsEnrolled: 40,
+      openingHours: "Godziny pracy: Poniedziałek 07:00-17:00 ",
       rating: 4.5,
       address: {
         city: "Warsaw",
         voivodeship: "Mazowieckie",
         street: "Main St",
-        buildingNumber: "1",
+        houseNumber: "1",
         pin: {
           longitude: 20.4543,
           latitude: 52.2297
@@ -130,6 +131,24 @@ describe('InstitutionsController (e2e)', () => {
           pageIndex: 1,
           pageSize: 10,
           totalPages: 1
+        })
+      );
+    });
+
+    it('should return the address, places and opening hours of list items', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/institutions')
+        .expect(200);
+
+      expect(response.body.items[0]).toEqual(
+        expect.objectContaining({
+          id: 1,
+          city: 'Warsaw',
+          street: 'Main St',
+          houseNumber: '1',
+          capacity: 50,
+          kidsEnrolled: 40,
+          openingHours: 'Godziny pracy: Poniedziałek 07:00-17:00 '
         })
       );
     });

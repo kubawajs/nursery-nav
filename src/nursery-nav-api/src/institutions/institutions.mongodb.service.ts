@@ -43,7 +43,8 @@ export class InstitutionsMongoDbService {
 
     async findAll(params: findAllParams): Promise<PaginatedResult<InstitutionListItemDto>> {
         this.logger.debug("findAll called");
-        const CACHE_KEY = 'institutions:list';
+        // Change the version when the list item shape changes, so old cached entries are not served
+        const CACHE_KEY = 'institutions:list:v2';
         const size = this.setPageSize(params.size);
 
         const paginatedResult: PaginatedResult<InstitutionListItemDto> = {
@@ -77,7 +78,7 @@ export class InstitutionsMongoDbService {
         const pagedQuery = sortedQuery
             .skip((page - 1) * size)
             .limit(size)
-            .select('id institutionType name website email phone basicPricePerMonth basicPricePerHour isAdaptedToDisabledChildren address rating capacity kidsEnrolled')
+            .select('id institutionType name website email phone basicPricePerMonth basicPricePerHour isAdaptedToDisabledChildren address rating capacity kidsEnrolled openingHours')
             .lean();
 
         // Run count and paged query in parallel to reduce latency
@@ -194,7 +195,13 @@ export class InstitutionsMongoDbService {
             basicPricePerHour: institution.basicPricePerHour,
             isAdaptedToDisabledChildren: institution.isAdaptedToDisabledChildren,
             isAvailable: institution.capacity > institution.kidsEnrolled,
+            capacity: institution.capacity,
+            kidsEnrolled: institution.kidsEnrolled,
+            openingHours: institution.openingHours,
             city: institution.address?.city,
+            street: institution.address?.street,
+            houseNumber: institution.address?.houseNumber,
+            localNumber: institution.address?.localNumber,
             rating: institution.rating,
         };
     }

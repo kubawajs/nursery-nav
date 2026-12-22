@@ -1,60 +1,47 @@
-import { useEffect } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { useMemo } from 'react';
 import { useNavigate, generatePath } from 'react-router-dom';
-import { Marker, useMap } from 'react-leaflet';
-
+import { Marker } from 'react-leaflet';
 import { divIcon } from 'leaflet';
-import { Crib } from '@mui/icons-material';
 
-import { InstitutionType } from '../../shared/nursery.interface';
+import { LocationResponse, InstitutionType } from '../../shared/nursery.interface';
 import PathConstants from '../../shared/pathConstants';
+import { formatInstitutionType, getBasicPrice } from '../../shared/format';
 
 import './MapPin.css';
 
 export interface MapPinProps {
-	institutionType: InstitutionType;
-	id: number;
-	latitude: number;
-	longitude: number;
-	selectedLocationLat?: number;
-	selectedLocationLon?: number;
+	location: LocationResponse;
+	isSelected: boolean;
 }
 
-export default function MapPin(props: MapPinProps) {
-	const map = useMap();
+export default function MapPin({ location, isSelected }: MapPinProps) {
 	const navigate = useNavigate();
+	const price = getBasicPrice(location);
 
-	// Update map view only if necessary
-	useEffect(() => {
-		if (props.selectedLocationLat !== undefined && props.selectedLocationLon !== undefined) {
-			map.setView([props.selectedLocationLat, props.selectedLocationLon], 18, { animate: true });
-		}
-	}, [props.selectedLocationLat, props.selectedLocationLon, map]);
+	const icon = useMemo(() => {
+		const classNames = [
+			'map-pin',
+			location.institutionType === InstitutionType.NURSERY ? 'map-pin-nursery' : 'map-pin-childclub',
+			!price && 'map-pin-no-price',
+			isSelected && 'map-pin-selected',
+		].filter(Boolean).join(' ');
 
-	const position: [number, number] = [props.latitude, props.longitude];
-	const institutionType = props.institutionType === InstitutionType.NURSERY ? 'nursery' : 'childclub';
-	const iconBackgroundColor = `map-pin-icon map-pin-icon-${institutionType}`;
+		return divIcon({
+			html: `<span class="${classNames}">${price?.price ?? ''}</span>`,
+			iconSize: [0, 0],
+			className: 'map-pin-div-icon',
+		});
+	}, [location.institutionType, price?.price, isSelected]);
 
 	return (
 		<Marker
 			eventHandlers={{
-				click: () => {
-					navigate(generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(props.id) }));
-				}
+				click: () => navigate(generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(location.id) }))
 			}}
-			position={position}
-			icon={divIcon({
-				html: renderToStaticMarkup(
-					<Crib
-						className={iconBackgroundColor}
-						fill='#fff'
-					/>
-				),
-				iconSize: [30, 30],
-				className: 'map-pin-div-icon',
-			})}
-			title={`Szczegóły dla ${institutionType} o ID ${props.id}`}
-		>
-		</Marker>
+			position={[location.latitude, location.longitude]}
+			icon={icon}
+			title={[formatInstitutionType(location.institutionType), price && `${price.price} ${price.period}`].filter(Boolean).join(', ')}
+			zIndexOffset={isSelected ? 1000 : 0}
+		/>
 	);
 }

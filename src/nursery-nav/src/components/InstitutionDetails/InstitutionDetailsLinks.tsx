@@ -1,41 +1,25 @@
-import { PhoneAndroid, Mail, Language } from "@mui/icons-material";
-import { Box, Stack, Divider, Typography, Link } from "@mui/material";
+import { Language, MailOutline, PhoneOutlined } from "@mui/icons-material";
+import { Button, Stack } from "@mui/material";
 import { Institution } from "../../shared/nursery.interface";
+import { getWebsiteUrl, splitPhones } from "../../shared/format";
 
-export default function InstitutionDetailsLinks(institution: Institution) {
-    const mainColor = institution.institutionType === 'NURSERY' ? 'primary.dark' : 'secondary.dark';
-
+export default function InstitutionDetailsLinks({ phone, email, website }: Institution) {
     return (
-        <Box p={2}>
-            <Stack
-                direction={{ xs: 'column', sm: 'row' }}
-                justifyContent="center"
-                alignItems="center"
-                spacing={{ xs: 1, sm: 2 }}
-                divider={<Divider orientation="vertical" flexItem />}
-            >
-                {institution.phone && <Box>
-                    <Typography variant="overline">
-                        <Link href={`tel:${institution.phone}`} color={mainColor} underline='none' aria-label="Zadzwoń do placówki">
-                            <PhoneAndroid /> {institution.phone}
-                        </Link>
-                    </Typography>
-                </Box>}
-                {institution.email && <Box>
-                    <Typography variant="overline">
-                        <Link href={`mailto:${institution.email}`} color={mainColor} underline='none' aria-label="Wyślij wiadomość email">
-                            <Mail /> {institution.email}
-                        </Link>
-                    </Typography>
-                </Box>}
-                {institution.website && <Box>
-                    <Typography variant="overline">
-                        <Link href={institution.website.startsWith('http') ? institution.website : `http://${institution.website}`} color={mainColor} underline='none' aria-label="Odwiedź stronę internetową">
-                            <Language /> {institution.website}
-                        </Link>
-                    </Typography>
-                </Box>}
-            </Stack>
-        </Box>
+        <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1}>
+            {email && (
+                <Button variant="contained" color="secondary" size="large" href={`mailto:${email}`} sx={{ minHeight: 50, px: 3, mr: 1 }}>
+                    Napisz wiadomość
+                </Button>
+            )}
+            {splitPhones(phone).map(number => (
+                <Button key={number} href={`tel:${number}`} startIcon={<PhoneOutlined />} aria-label={`Zadzwoń do placówki: ${number}`}>{number}</Button>
+            ))}
+            {email && (
+                <Button href={`mailto:${email}`} startIcon={<MailOutline />} sx={{ overflowWrap: 'anywhere' }}>{email}</Button>
+            )}
+            {website && (
+                <Button href={getWebsiteUrl(website)} startIcon={<Language />} sx={{ overflowWrap: 'anywhere' }}>{website}</Button>
+            )}
+        </Stack>
     );
 }

@@ -1,133 +1,106 @@
-import {
-    Box, Button, Card, CardContent, Chip, Link, ListItem, Rating, Stack, Tooltip, Typography
-} from '@mui/material';
-import { Accessible, FmdGood, Language, Mail, Phone } from '@mui/icons-material';
-import { InstitutionType } from '../../shared/nursery.interface';
+import { Box, Button, Card, IconButton, Link, Rating, Stack, Typography } from '@mui/material';
+import { Accessible, Add, Check, Language, MailOutline, PhoneOutlined, Schedule } from '@mui/icons-material';
+import { Link as RouterLink, generatePath } from 'react-router-dom';
+
+import InstitutionTypeChip from '../InstitutionTypeChip/InstitutionTypeChip';
+import { InstitutionListItem } from '../../shared/nursery.interface';
 import PathConstants from '../../shared/pathConstants';
 import {
-    Link as RouterLink,
-    generatePath,
-} from 'react-router-dom';
-import { useEffect, useState } from 'react';
+    formatAvailability, formatCity, formatStreet, getBasicPrice, getWebsiteUrl, parseOpeningHours, splitPhones
+} from '../../shared/format';
+import { MAX_COMPARED_ITEMS, useComparison } from '../../shared/useComparison';
 
-interface ListComponentItemProps {
-    name: string;
-    id: number;
-    institutionType: string;
-    city: string;
-    basicPricePerHour: number;
-    basicPricePerMonth: number;
-    website: string;
-    phone: string;
-    email: string;
-    isAdaptedToDisabledChildren: boolean;
-    isAvailable: boolean;
-    rating: number;
+function getAvailabilityText({ capacity, kidsEnrolled, isAvailable }: InstitutionListItem): string {
+    if (capacity == null || kidsEnrolled == null) {
+        return isAvailable ? 'Są wolne miejsca' : 'Brak wolnych miejsc';
+    }
+    return formatAvailability(capacity - kidsEnrolled);
 }
 
-export function ListComponentItem(props: ListComponentItemProps) {
-    const mainColor = props.institutionType === InstitutionType.NURSERY ? "primary" : "secondary";
-    const [compareItems, setCompareItems] = useState<number[]>([]);
-    const [disabled, setDisabled] = useState(true);
-    const [addMode, setAddMode] = useState(true);
+export function ListComponentItem({ institution }: { institution: InstitutionListItem }) {
+    const { comparedIds, toggle } = useComparison();
+    const isCompared = comparedIds.includes(institution.id);
 
-    const handleCompare = (id: number) => {
-        const itemsToCompare = JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[];
-        if (itemsToCompare.includes(id)) {
-            setCompareItems(compareItems.filter((item) => item !== id));
-            itemsToCompare.splice(itemsToCompare.indexOf(id), 1);
-        } else if (itemsToCompare.length <= 5) {
-            setCompareItems([...compareItems, id]);
-            itemsToCompare.push(id);
-        }
-        localStorage.setItem('itemsToCompare', JSON.stringify(itemsToCompare));
-        window.dispatchEvent(new Event('storage'));
-    }
-
-    useEffect(() => {
-        const syncCompareItems = () => {
-            setCompareItems(JSON.parse(localStorage.getItem('itemsToCompare') || '[]') as number[]);
-        };
-
-        syncCompareItems();
-        window.addEventListener('storage', syncCompareItems);
-        return () => window.removeEventListener('storage', syncCompareItems);
-    }, []);
-
-    useEffect(() => {
-        const isDisabled = compareItems.length >= 5 && !compareItems.includes(props.id);
-        setDisabled(isDisabled);
-    }, [compareItems, props.id]);
-
-    useEffect(() => {
-        if (compareItems.includes(props.id)) {
-            setAddMode(false);
-        }
-        else {
-            setAddMode(true);
-        }
-    }, [compareItems, props.id]);
+    const price = getBasicPrice(institution);
+    const address = [formatStreet(institution), formatCity(institution.city)].filter(Boolean).join(', ');
+    const openingHours = parseOpeningHours(institution.openingHours);
+    const [phone] = splitPhones(institution.phone);
 
     return (
-        <ListItem sx={{ display: 'block' }}>
-            <Card sx={{ display: 'flex', padding: 0, paddingRight: 2, paddingLeft: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-                    <CardContent sx={{ flex: '1 0 auto', paddingRight: '0' }}>
-                        <Box>
-                            <Box display='flex' marginBottom={1} sx={{ justifyContent: 'space-between' }}>
-                                <Stack direction='row' spacing={1} alignItems='center'>
-                                    <Chip label={props.institutionType === InstitutionType.NURSERY ? 'ŻŁOBEK' : 'KLUB DZIECIĘCY'} color={mainColor} />
-                                    {props.isAdaptedToDisabledChildren && <Chip label={<Accessible fontSize='small' />} color="info" sx={{ display: { xs: 'none', lg: 'flex' } }} />}
-                                    {props.rating && <Rating name="read-only" value={props.rating} precision={0.1} readOnly />}
-                                </Stack>
-                                <Typography
-                                    component="span"
-                                    variant="subtitle1"
-                                    padding={0.25}
-                                    fontWeight={700}
-                                    textAlign={'end'}
-                                >
-                                    {props.basicPricePerHour > 0 && <>{props.basicPricePerHour.toFixed(2)} PLN / godzina</>}
-                                    {props.basicPricePerMonth > 0 && <>{props.basicPricePerMonth.toFixed(2)} PLN / miesiąc</>}
-                                    {!props.basicPricePerMonth && !props.basicPricePerHour && <Typography variant='overline'>Brak danych</Typography>}
-                                </Typography>
-                            </Box>
-                            <Box display='flex' justifyContent='space-between' alignItems='center' >
-                                <Link component={RouterLink} to={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(props.id) })} sx={{ textDecoration: 'none' }}>
-                                    <Typography variant="h2" typography={{ xs: 'h5', md: 'h4' }} color='text.primary' paddingBottom={2}>
-                                        {props.name}
-                                    </Typography>
-                                </Link>
-                                <Stack direction='row' aria-label="Opcje kontaktu" justifyContent='flex-start' alignItems='center' spacing={2}>
-                                    {props.phone &&
-                                        <Link aria-label='Zadzwoń do placówki' href={`tel:${props.phone}`}>
-                                            <Phone sx={{ fontSize: '1.25rem' }} />
-                                        </Link>
-                                    }
-                                    {props.email &&
-                                        <Link aria-label='Napisz wiadomość email' href={`mailto:${props.email}`}>
-                                            <Mail sx={{ fontSize: '1.25rem' }} />
-                                        </Link>
-                                    }
-                                    {props.website &&
-                                        <Link aria-label='Odwiedź stronę internetową' href={props.website.startsWith('http') ? props.website : `http://${props.website}`}>
-                                            <Language sx={{ fontSize: '1.25rem' }} />
-                                        </Link>
-                                    }
-                                </Stack>
-                            </Box>
-                            <Box display='flex' justifyContent='space-between' alignItems='center'>
-                                <Typography variant="h4" typography="body1" color="text.secondary">
-                                    <FmdGood />{props.city}
-                                </Typography>
-                                <Button onClick={() => handleCompare(props.id)} disabled={disabled} color={addMode ? 'primary' : 'secondary'}>
-                                    <Typography variant='button' >{addMode ? "+ Dodaj do" : "- Usuń z"} porównania</Typography>
-                                </Button>
-                            </Box>
-                        </Box>
-                    </CardContent>
+        <Card component="article" variant="outlined" sx={{ borderRadius: '16px', p: { xs: 2, sm: 2.5 }, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
+                <Stack gap={1} minWidth={0}>
+                    <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1.25}>
+                        <InstitutionTypeChip institutionType={institution.institutionType} />
+                        {institution.isAdaptedToDisabledChildren && (
+                            <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <Accessible sx={{ fontSize: '1rem' }} />Dostosowany
+                            </Typography>
+                        )}
+                        {institution.rating && <Rating size="small" value={institution.rating} precision={0.1} readOnly />}
+                    </Stack>
+                    <Typography variant="h4" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+                        <Link
+                            component={RouterLink}
+                            to={generatePath(PathConstants.INSTITUTION_DETAILS, { id: String(institution.id) })}
+                            color="text.primary"
+                            underline="hover"
+                        >
+                            {institution.name}
+                        </Link>
+                    </Typography>
+                    <Typography color="text.secondary" fontSize="0.9375rem">{address}</Typography>
+                </Stack>
+                <Box textAlign="right" flexShrink={0}>
+                    {price ? (
+                        <>
+                            <Typography variant="h3" component="p">{price.price}</Typography>
+                            <Typography variant="body2" color="text.secondary">{price.period}</Typography>
+                        </>
+                    ) : (
+                        <Typography variant="body2" color="text.secondary">Brak ceny</Typography>
+                    )}
                 </Box>
-            </Card >
-        </ListItem >
+            </Stack>
+            <Stack direction="row" flexWrap="wrap" justifyContent="space-between" alignItems="center" gap={1}>
+                <Stack direction="row" flexWrap="wrap" alignItems="center" columnGap={2} rowGap={0.5}>
+                    <Typography variant="body2" fontWeight={600} color={institution.isAvailable ? 'success.main' : 'text.secondary'}>
+                        {getAvailabilityText(institution)}
+                    </Typography>
+                    {openingHours.length === 1 && (
+                        <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                            <Schedule sx={{ fontSize: '1rem' }} />{openingHours[0].hours}
+                        </Typography>
+                    )}
+                </Stack>
+                <Stack direction="row" alignItems="center" sx={{ ml: { sm: 'auto' } }}>
+                    {phone && (
+                        <IconButton color="primary" aria-label="Zadzwoń do placówki" href={`tel:${phone}`} sx={{ width: 44, height: 44 }}>
+                            <PhoneOutlined fontSize="small" />
+                        </IconButton>
+                    )}
+                    {institution.email && (
+                        <IconButton color="primary" aria-label="Napisz wiadomość email" href={`mailto:${institution.email}`} sx={{ width: 44, height: 44 }}>
+                            <MailOutline fontSize="small" />
+                        </IconButton>
+                    )}
+                    {institution.website && (
+                        <IconButton color="primary" aria-label="Odwiedź stronę internetową" href={getWebsiteUrl(institution.website)} sx={{ width: 44, height: 44 }}>
+                            <Language fontSize="small" />
+                        </IconButton>
+                    )}
+                    <Button
+                        variant={isCompared ? 'contained' : 'outlined'}
+                        startIcon={isCompared ? <Check /> : <Add />}
+                        aria-pressed={isCompared}
+                        disabled={!isCompared && comparedIds.length >= MAX_COMPARED_ITEMS}
+                        onClick={() => toggle(institution.id)}
+                        sx={{ ml: 1 }}
+                    >
+                        {isCompared ? 'W porównaniu' : 'Porównaj'}
+                    </Button>
+                </Stack>
+            </Stack>
+        </Card>
     );
 }

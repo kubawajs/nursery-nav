@@ -1,4 +1,4 @@
-import { Container, Link, Stack, Typography } from "@mui/material";
+import { Button, Container, Stack, Typography } from "@mui/material";
 
 import PathConstants from "../shared/pathConstants";
 import Metadata from "../components/Metadata/Metadata";
@@ -10,15 +10,13 @@ export default function PageNotFoundPage() {
     return (
         <>
             <Metadata title={title} image={image} />
-            <Container fixed>
-                <Stack direction="column" justifyContent="center" alignItems="center" height="80vh">
+            <Container component="main" maxWidth="sm">
+                <Stack justifyContent="center" alignItems="center" textAlign="center" gap={2} minHeight="70vh">
                     <Typography variant="h1">Strona nie istnieje</Typography>
-                    <Typography variant="body1">
+                    <Typography color="text.secondary">
                         Przepraszamy, ale strona, której szukasz, nie istnieje. Sprawdź, czy adres URL jest poprawny.
                     </Typography>
-                    <Typography variant="body1">
-                        Wróć do <Link href={PathConstants.HOME}>strony głównej</Link>.
-                    </Typography>
+                    <Button variant="contained" href={PathConstants.HOME}>Wróć do strony głównej</Button>
                 </Stack>
             </Container>
         </>
