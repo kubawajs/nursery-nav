@@ -1,5 +1,7 @@
 import { Box, Container, Link, List, ListItem, ListItemText, Paper, Stack, Typography } from "@mui/material";
+import { Link as RouterLink } from "react-router-dom";
 
+import PathConstants from "../shared/pathConstants";
 import Metadata from "../components/Metadata/Metadata";
 
 export default function AboutPage() {
@@ -9,13 +11,13 @@ export default function AboutPage() {
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} url={window.location.href} />
+            <Metadata title={title} description={description} image={image} />
             <Container component="main" maxWidth="md" sx={{ py: { xs: 2, md: 5 } }}>
                 <Paper variant="outlined" sx={{ borderRadius: '16px', px: { xs: 2.5, md: 6 }, py: { xs: 3, md: 5 } }}>
                     <Stack direction="column" spacing={2}>
                         <Typography variant="h1">O projekcie</Typography>
                         <Typography variant="body1">
-                            Celem projektu <Link href="/">{import.meta.env.VITE_APP_NAME}</Link> jest ułatwienie rodzicom wyszukiwania pobliskich żłobków i przedszkoli.
+                            Celem projektu <Link component={RouterLink} to={PathConstants.HOME}>{import.meta.env.VITE_APP_NAME}</Link> jest ułatwienie rodzicom wyszukiwania pobliskich żłobków i przedszkoli.
                             Dzięki intuicyjnemu interfejsowi, użytkownicy mogą szybko znaleźć idealne miejsce dla swojego dziecka, spełniające ich wymagania i oczekiwania.
                         </Typography>
                         <Typography variant="h2" pt={2}>Funkcje</Typography>
@@ -49,7 +51,7 @@ export default function AboutPage() {
                         </Typography>
                         <Typography variant="h2" pt={2}>Autor</Typography>
                         <Box>
-                            <Link href="www.wajs-dev.net"><img src="/author.png" alt="Author's logo" width="96px" height="96px" /></Link>
+                            <Link href="https://www.wajs-dev.net"><img src="/author.png" alt="Author's logo" width="96px" height="96px" /></Link>
                         </Box>
                     </Stack>
                 </Paper>

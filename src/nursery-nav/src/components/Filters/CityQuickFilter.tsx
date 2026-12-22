@@ -1,5 +1,5 @@
 import { Button, Stack } from "@mui/material";
-import { generatePath, useLocation } from "react-router-dom";
+import { Link as RouterLink, generatePath, useLocation } from "react-router-dom";
 import PathConstants from "../../shared/pathConstants";
 
 const majorCities = [
@@ -23,7 +23,8 @@ export default function CityQuickFilters() {
                 return (
                     <Button
                         key={cityName}
-                        href={path}
+                        component={RouterLink}
+                        to={path}
                         color="inherit"
                         aria-current={isCurrent ? 'page' : undefined}
                         sx={{

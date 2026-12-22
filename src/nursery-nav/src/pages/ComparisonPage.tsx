@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { Button, Container, Stack, Typography } from "@mui/material";
 import { ArrowBackIosNew } from "@mui/icons-material";
 
@@ -20,17 +20,17 @@ export default function ComparisonPage() {
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} url={title} />
+            <Metadata title={title} description={description} image={image} />
             <Container component="main" maxWidth="xl" sx={{ py: { xs: 3, md: 5 } }}>
                 {displayError ? (
                     <Stack alignItems="center" textAlign="center" gap={2} py={10}>
                         <Typography variant="h1">{heading}</Typography>
                         <Typography color="text.secondary">Dodaj placówki przyciskiem „Porównaj” na liście.</Typography>
-                        <Button variant="contained" href={PathConstants.HOME}>Przejdź do listy</Button>
+                        <Button variant="contained" component={RouterLink} to={PathConstants.HOME}>Przejdź do listy</Button>
                     </Stack>
                 ) : (
                     <>
-                        <Button href={PathConstants.HOME} startIcon={<ArrowBackIosNew sx={{ fontSize: '0.875rem !important' }} />} sx={{ ml: -1.5 }}>
+                        <Button component={RouterLink} to={PathConstants.HOME} startIcon={<ArrowBackIosNew sx={{ fontSize: '0.875rem !important' }} />} sx={{ ml: -1.5 }}>
                             Wróć do listy
                         </Button>
                         <Typography variant="h1" mt={1} mb={3}>Porównanie placówek</Typography>

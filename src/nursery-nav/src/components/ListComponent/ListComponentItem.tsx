@@ -6,7 +6,7 @@ import InstitutionTypeChip from '../InstitutionTypeChip/InstitutionTypeChip';
 import { InstitutionListItem } from '../../shared/nursery.interface';
 import PathConstants from '../../shared/pathConstants';
 import {
-    SUSPENDED_TEXT, formatAvailability, formatCity, formatStreet, getBasicPrice, getWebsiteUrl, parseOpeningHours, splitPhones
+    SUSPENDED_TEXT, formatAvailability, formatCity, formatStreet, getBasicPrice, getWebsite, parseOpeningHours, splitPhones
 } from '../../shared/format';
 import { MAX_COMPARED_ITEMS, useComparison } from '../../shared/useComparison';
 
@@ -34,6 +34,7 @@ export function ListComponentItem({ institution }: { institution: InstitutionLis
     const price = getBasicPrice(institution);
     const address = [formatStreet(institution), formatCity(institution.city)].filter(Boolean).join(', ');
     const openingHours = parseOpeningHours(institution.openingHours);
+    const website = getWebsite(institution.website);
     const [phone] = splitPhones(institution.phone);
 
     return (
@@ -94,8 +95,8 @@ export function ListComponentItem({ institution }: { institution: InstitutionLis
                             <MailOutline fontSize="small" />
                         </IconButton>
                     )}
-                    {institution.website && (
-                        <IconButton color="primary" aria-label="Odwiedź stronę internetową" href={getWebsiteUrl(institution.website)} sx={{ width: 44, height: 44 }}>
+                    {website && (
+                        <IconButton color="primary" aria-label="Odwiedź stronę internetową" href={website.url} sx={{ width: 44, height: 44 }}>
                             <Language fontSize="small" />
                         </IconButton>
                     )}

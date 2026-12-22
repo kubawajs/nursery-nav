@@ -1,13 +1,12 @@
 import { RouterProvider, createBrowserRouter } from 'react-router-dom';
 import Layout from './components/Layout/Layout';
+import Loader from './components/Layout/Loader';
 import PathConstants from './shared/pathConstants';
-import AboutPage from './pages/AboutPage';
 import PageNotFoundPage from './pages/PageNotFoundPage';
 import MapPage from './pages/MapPage';
-import ComparisonPage from './pages/ComparisonPage';
-import InstitutionDetailsPage from './pages/InstitutionDetailsPage';
 import ListPage from './pages/ListPage';
 
+// Pages that few visits start on are downloaded when they are opened
 const routes = [
   {
     path: PathConstants.HOME,
@@ -15,7 +14,8 @@ const routes = [
   },
   {
     path: PathConstants.COMPARISON,
-    element: <ComparisonPage />
+    lazy: async () => ({ Component: (await import('./pages/ComparisonPage')).default }),
+    hydrateFallbackElement: <Loader />
   },
   {
     path: PathConstants.INSTITUTION_BY_VOIVODESHIP,
@@ -27,11 +27,13 @@ const routes = [
   },
   {
     path: PathConstants.INSTITUTION_DETAILS,
-    element: <InstitutionDetailsPage />
+    lazy: async () => ({ Component: (await import('./pages/InstitutionDetailsPage')).default }),
+    hydrateFallbackElement: <Loader />
   },
   {
     path: PathConstants.ABOUT,
-    element: <AboutPage />
+    lazy: async () => ({ Component: (await import('./pages/AboutPage')).default }),
+    hydrateFallbackElement: <Loader />
   },
   {
     path: PathConstants.MAP,

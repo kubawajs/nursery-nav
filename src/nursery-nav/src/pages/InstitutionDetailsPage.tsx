@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useCallback } from "react";
+import { Link as RouterLink, useParams } from "react-router-dom";
 import { Button, Stack, Typography } from "@mui/material";
 
 import MapPanel from "../components/MapComponent/MapPanel";
@@ -22,7 +22,7 @@ function NotFound() {
         <Stack alignItems="center" textAlign="center" gap={2} sx={{ px: 2, py: 10 }}>
             <Typography variant="h1">{NOT_FOUND_TEXT}</Typography>
             <Typography color="text.secondary">Mogła zostać usunięta z rejestru.</Typography>
-            <Button variant="contained" href={PathConstants.HOME}>Przejdź do listy</Button>
+            <Button variant="contained" component={RouterLink} to={PathConstants.HOME}>Przejdź do listy</Button>
         </Stack>
     );
 }
@@ -40,11 +40,6 @@ export default function InstitutionDetailsPage() {
     const { data: institution, error, retry } = useLoaded(loadInstitution);
     const isMissing = isNotFound(error);
 
-    // On phones the whole page scrolls, so don't start where the list was
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, [id]);
-
     const title = getTitle(institution, isMissing);
     const description = `Informacje o placówce wraz z lokalizacją na mapie - ${title}`;
     const image = institution?.institutionType === 'NURSERY' ? '/images/nursery-placeholder.jpg' : '/images/child-club-placeholder.jpg';
@@ -58,7 +53,7 @@ export default function InstitutionDetailsPage() {
 
     return (
         <>
-            <Metadata title={title} description={description} image={image} url={title} />
+            <Metadata title={title} description={description} image={image} noIndex={isMissing} />
             <SplitView
                 content={content}
                 map={<MapPanel />}

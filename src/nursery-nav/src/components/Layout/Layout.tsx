@@ -1,5 +1,5 @@
 import React from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { CssBaseline } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
 import { HelmetProvider } from "react-helmet-async";
@@ -21,6 +21,17 @@ export const InstitutionContext = React.createContext<InstitutionContextValue>({
 
 export default function Layout() {
     const [institutionIds, setInstitutionIds] = React.useState<number[] | null>();
+
+    const { pathname } = useLocation();
+    const navigationType = useNavigationType();
+
+    // On phones the whole page scrolls, so a new page must not start where the last one was.
+    // Going back keeps the position.
+    React.useEffect(() => {
+        if (navigationType !== 'POP') {
+            window.scrollTo(0, 0);
+        }
+    }, [pathname, navigationType]);
 
     return (
         <InstitutionContext.Provider value={{ institutionIds, setInstitutionIds }}>

@@ -1,16 +1,22 @@
 import { Helmet } from "react-helmet-async";
+import { useLocation } from "react-router-dom";
 
 interface MetadataProps {
     title: string;
     description?: string;
     image: string;
-    url?: string;
+    /** Keeps pages that do not exist out of search results */
+    noIndex?: boolean;
 }
 
-export default function Metadata({ title, description, image, url }: MetadataProps) {
+export default function Metadata({ title, description, image, noIndex }: MetadataProps) {
+    const { pathname, search } = useLocation();
+    const url = `${window.location.origin}${pathname}${search}`;
+
     return (
         <Helmet>
             <title>{title}</title>
+            {noIndex && <meta name="robots" content="noindex" />}
             <meta name="description" content={description} />
             <meta property="og:title" content={title} />
             <meta property="og:description" content={description} />
