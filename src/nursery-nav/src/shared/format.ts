@@ -40,6 +40,13 @@ export function formatCity(city?: string | null): string {
     return city?.split(',')[0].trim() ?? '';
 }
 
+const DISTRICT = /^(warszawa|kraków|łódź|poznań|wrocław) ?- ?.+$/i;
+
+// The largest cities are registered by district, e.g. "Kraków-Krowodrza", but have one page for the whole city
+export function getWholeCity(city?: string | null): string {
+    return formatCity(city).replace(DISTRICT, '$1');
+}
+
 export function formatStreet(
     { street, houseNumber, localNumber }: { street?: string | null, houseNumber?: string | null, localNumber?: string | null }
 ): string {

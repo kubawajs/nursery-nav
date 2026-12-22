@@ -1,7 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import App from './App';
+import App, { loadFirstPage } from './App';
+import { importResponses } from './api/fetcher';
+import { PAGE_DATA_ID } from './shared/pageData';
 import reportWebVitals from './reportWebVitals';
 import GAInitializer from './components/Analytics/GAInitializer';
 
@@ -16,14 +18,21 @@ window.addEventListener('vite:preloadError', (event) => {
 	}
 });
 
-const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
-root.render(
-	<React.StrictMode>
-		<GAInitializer>
-			<App />
-		</GAInitializer>
-	</React.StrictMode>
-);
+const pageData = document.getElementById(PAGE_DATA_ID)?.textContent;
+if (pageData) {
+	importResponses(JSON.parse(pageData));
+}
+
+// If the download fails, the router tries again and shows its own error
+loadFirstPage().catch(console.error).then(() => {
+	ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+		<React.StrictMode>
+			<GAInitializer>
+				<App />
+			</GAInitializer>
+		</React.StrictMode>
+	);
+});
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

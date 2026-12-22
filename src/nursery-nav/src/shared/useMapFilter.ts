@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect } from 'react';
 
-import { getInstitutions } from '../api/InstitutionsFetcher';
+import { getInstitutions, peekInstitutions } from '../api/InstitutionsFetcher';
 import { InstitutionContext } from '../components/Layout/Layout';
 import { useInstitutionParams } from './useInstitutionParams';
 import { useLoaded } from './useLoaded';
@@ -14,7 +14,7 @@ export function useMapFilter() {
         async () => isFiltered ? (await getInstitutions(params)).ids : null,
         [params, isFiltered]
     );
-    const { data: ids, error, retry } = useLoaded(loadIds);
+    const { data: ids, error, retry } = useLoaded(loadIds, () => isFiltered ? peekInstitutions(params)?.ids : null);
 
     useEffect(() => {
         if (ids !== undefined) {
@@ -22,5 +22,5 @@ export function useMapFilter() {
         }
     }, [ids, setInstitutionIds]);
 
-    return { error, retry };
+    return { ids, error, retry };
 }

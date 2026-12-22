@@ -49,6 +49,10 @@ const LIST_ITEM_PROJECTION = {
     openingHours: 1,
 } as const;
 
+const NEARBY_COUNT = 6;
+// Half of the searched square's side, in degrees of latitude. The last one covers all of Poland.
+const NEARBY_RANGES = [0.1, 0.5, 15];
+
 const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 @Injectable()
@@ -152,6 +156,60 @@ export class InstitutionsMongoDbService {
 
         await this.cacheManager.set(cacheKey, institutions as InstitutionDto[], this.cacheTTL);
         return institutions as unknown as InstitutionDto[];
+    }
+
+    /** The frontend's build finds the same institutions for its ready-made pages, see src/nursery-nav/prerender/data.ts */
+    async getNearby(id: number): Promise<InstitutionListItemDto[] | null> {
+        const cacheKey = `institutions:nearby:${id}`;
+        const cachedInstitutions = await this.cacheManager.get<InstitutionListItemDto[]>(cacheKey);
+        if (cachedInstitutions) {
+            return cachedInstitutions;
+        }
+
+        const institution = await this.getById(id);
+        if (!institution) {
+            return null;
+        }
+
+        const nearest = await this.findNearest(institution);
+        const result = nearest.map(item => this.mapToInstutionListItem(item));
+        await this.cacheManager.set(cacheKey, result, this.cacheTTL);
+        return result;
+    }
+
+    private async findNearest({ id, address }: InstitutionDto): Promise<InstitutionDto[]> {
+        const { latitude, longitude } = address?.pin ?? {};
+        if (!latitude || !longitude) {
+            return [];
+        }
+        // A degree of longitude is shorter than a degree of latitude
+        const longitudeScale = Math.cos(latitude * Math.PI / 180);
+
+        let nearest: { institution: InstitutionDto, distance: number }[] = [];
+        for (const range of NEARBY_RANGES) {
+            const longitudeRange = range / longitudeScale;
+            const candidates = await this.institutionModel.find({
+                id: { $ne: id },
+                'address.pin.latitude': { $gte: latitude - range, $lte: latitude + range },
+                'address.pin.longitude': { $gte: longitude - longitudeRange, $lte: longitude + longitudeRange },
+            }).select(LIST_ITEM_PROJECTION).lean().exec() as unknown as InstitutionDto[];
+
+            nearest = candidates
+                .map(institution => ({
+                    institution,
+                    distance: Math.hypot(
+                        institution.address.pin.latitude - latitude,
+                        (institution.address.pin.longitude - longitude) * longitudeScale
+                    ),
+                }))
+                .sort((a, b) => a.distance - b.distance || a.institution.id - b.institution.id)
+                .slice(0, NEARBY_COUNT);
+            // Something outside the square can be closer than its corners
+            if (nearest.length === NEARBY_COUNT && nearest[NEARBY_COUNT - 1].distance <= range) {
+                break;
+            }
+        }
+        return nearest.map(({ institution }) => institution);
     }
 
     async getInstitutionsAutocomplete(searchQuery: string, size?: number): Promise<InstitutionAutocompleteDto[]> {

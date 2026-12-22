@@ -21,4 +21,7 @@ export class AddressDto {
 
     @ApiProperty()
     localNumber: string;
+
+    @ApiProperty()
+    pin: { latitude: number, longitude: number };
 }

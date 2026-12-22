@@ -2,6 +2,7 @@ export interface Institution {
 	id: number;
 	institutionType: InstitutionType;
 	name: string;
+	postalCode?: string | null;
 	website: string;
 	email: string;
 	phone: string;

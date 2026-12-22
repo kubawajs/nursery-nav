@@ -1,58 +1,23 @@
-import { RouterProvider, createBrowserRouter } from 'react-router-dom';
-import Layout from './components/Layout/Layout';
-import Loader from './components/Layout/Loader';
-import PathConstants from './shared/pathConstants';
-import PageNotFoundPage from './pages/PageNotFoundPage';
-import MapPage from './pages/MapPage';
-import ListPage from './pages/ListPage';
+import { useState } from 'react';
+import { HelmetProvider } from 'react-helmet-async';
+import { RouterProvider, createBrowserRouter, matchRoutes } from 'react-router-dom';
+import { routes } from './routes';
 
-// Pages that few visits start on are downloaded when they are opened
-const routes = [
-  {
-    path: PathConstants.HOME,
-    element: <ListPage />,
-  },
-  {
-    path: PathConstants.COMPARISON,
-    lazy: async () => ({ Component: (await import('./pages/ComparisonPage')).default }),
-    hydrateFallbackElement: <Loader />
-  },
-  {
-    path: PathConstants.INSTITUTION_BY_VOIVODESHIP,
-    element: <ListPage />
-  },
-  {
-    path: PathConstants.INSTITUTION_BY_CITY,
-    element: <ListPage />
-  },
-  {
-    path: PathConstants.INSTITUTION_DETAILS,
-    lazy: async () => ({ Component: (await import('./pages/InstitutionDetailsPage')).default }),
-    hydrateFallbackElement: <Loader />
-  },
-  {
-    path: PathConstants.ABOUT,
-    lazy: async () => ({ Component: (await import('./pages/AboutPage')).default }),
-    hydrateFallbackElement: <Loader />
-  },
-  {
-    path: PathConstants.MAP,
-    element: <MapPage />
-  },
-  {
-    path: '*',
-    element: <PageNotFoundPage />
-  }
-];
+/** Downloads the code of the first page before it is drawn, so the prerendered page is not replaced with a loader */
+export async function loadFirstPage() {
+  await Promise.all((matchRoutes(routes, window.location) ?? []).map(async ({ route }) => {
+    if (typeof route.lazy === 'function') {
+      Object.assign(route, await route.lazy(), { lazy: undefined });
+    }
+  }));
+}
 
 export default function App() {
-  const router = createBrowserRouter([
-    {
-      element: <Layout />,
-      children: routes
-    }]);
+  const [router] = useState(() => createBrowserRouter(routes));
 
   return (
-    <RouterProvider router={router} />
+    <HelmetProvider>
+      <RouterProvider router={router} />
+    </HelmetProvider>
   );
 }
