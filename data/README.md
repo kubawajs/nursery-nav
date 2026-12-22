@@ -15,7 +15,20 @@ Script that enriches the original data with geolocalization data from Google Geo
 python enrich-data.py file-name.csv column-name-mapping.txt [previous-file-enriched.csv]
 ```
 
-With a previous enriched file, coordinates are reused for institutions whose address has not changed. The remaining gaps are filled by Google when the `GOOGLE_MAPS_API_KEY` environment variable is set. Rows left without coordinates are listed in a `-broken.csv` file, and those institutions have no pin on the map.
+With a previous enriched file, coordinates are reused for institutions whose address has not changed. The remaining gaps are filled by Google when the `GOOGLE_MAPS_API_KEY` environment variable is set, or by `geocode.py` without a key. Rows left without coordinates are listed in a `-broken.csv` file.
+
+## geocode.py
+
+Script that fills in the coordinates still missing in the enriched file, without an API key. It downloads the official Polish address points once ([Overture Maps](https://overturemaps.org), about 8.6 million addresses, public domain) into `data/.cache` and matches the addresses offline. Delete `data/.cache` to get a newer release.
+
+### Run script
+
+```bash
+pip install pandas pyarrow
+python geocode.py file-name-enriched.csv
+```
+
+Add `--check` to compare the results with the coordinates already in the file instead of changing it. Institutions that are not found have no pin on the map and are listed in a `-broken.csv` file.
 
 ## convert-data-json.py
 

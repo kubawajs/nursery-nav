@@ -1,3 +1,6 @@
 secrets.txt
 *.env
 .idea/
+
+data/.cache/
+__pycache__/
